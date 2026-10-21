@@ -1,14 +1,14 @@
 /**
  * 3D Barad-dûr Fortress — Colossal Dark Tower of Mordor
  *
- * Ground-up architectural & sculptural implementation inspired by
- * Peter Jackson / Alan Lee / John Howe's Barad-dûr:
- * - Watertight 3D continuous geological displacement (no random seam tearing)
- * - World-space normal & strata shader for chiseled metallic-basalt relief
- * - Massive volcanic mountain spur base merging into the Gorgoroth plain
- * - Asymmetric clustered bastions, flying wedge buttresses, and vertical blade ribs
- * - Concave U-shaped Dark Crown saddle at Y = 156 cradling the Great Eye at Y = 177
- * - Custom tapered, faceted crescent Horns (Y = 150..208) framing the Eye
+ * Cinematic visual reconstruction inspired by Peter Jackson / Alan Lee / John Howe:
+ * - Colossal, slender Gothic fortress silhouette rising out of Gorgoroth
+ * - Asymmetric layered composition: broad mountain foundation, massive lower bastions,
+ *   stepped central keep with vertical blade pilasters, and staggered secondary towers
+ * - Swept flying blade buttresses and cantilevered bartizans clawing into the plain
+ * - Formidable summit crown with U-shaped lower shelf and colossal faceted crescent horns
+ *   framing the Great Eye without occluding its incandescent anatomy.
+ * - Deep obsidian volcanic basalt and forged iron materials with crisp facet edge relief.
  */
 
 import * as THREE from 'three';
@@ -34,10 +34,10 @@ export class BaradDurFortress {
   }
 
   initMaterials() {
-    // 1. Primary Volcanic Basalt — deep obsidian-charcoal with 3D procedural grain & rim relief
+    // 1. Primary Volcanic Basalt — deep obsidian-charcoal with readable slate undertones
     this.materials.basalt = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#0f0d13'),
-      roughness: 0.80,
+      color: new THREE.Color('#100e15'),
+      roughness: 0.78,
       metalness: 0.30,
       flatShading: true,
     });
@@ -45,27 +45,27 @@ export class BaradDurFortress {
 
     // 2. Forged Dark Mordor Iron & Structural Blade Ribs
     this.materials.ironBasalt = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#0c0b10'),
-      roughness: 0.54,
-      metalness: 0.62,
+      color: new THREE.Color('#0d0b12'),
+      roughness: 0.52,
+      metalness: 0.65,
       flatShading: true,
     });
     this.applyVolcanicRockShader(this.materials.ironBasalt, 0.85, 1.35);
 
-    // 3. Summit Crown & Horns (Black Mordor iron catching searing inner rim glow from the Eye)
+    // 3. Summit Crown & Horns (catching searing radiant glow from the Eye)
     this.materials.summitHorn = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#110c10'),
+      color: new THREE.Color('#120d14'),
       roughness: 0.46,
-      metalness: 0.55,
+      metalness: 0.58,
       flatShading: true,
     });
-    this.applyVolcanicRockShader(this.materials.summitHorn, 1.15, 1.30);
+    this.applyVolcanicRockShader(this.materials.summitHorn, 1.15, 1.40);
 
     // 4. Recessed Molten Lava Cracks (Restrained crimson-orange internal heat)
     this.materials.lavaFissure = new THREE.MeshStandardMaterial({
       color: new THREE.Color('#c81e00'),
-      emissive: new THREE.Color('#ff3200'),
-      emissiveIntensity: 1.55,
+      emissive: new THREE.Color('#ff3400'),
+      emissiveIntensity: 1.65,
       roughness: 0.35,
     });
 
@@ -73,14 +73,14 @@ export class BaradDurFortress {
     this.materials.embrasure = new THREE.MeshStandardMaterial({
       color: new THREE.Color('#ff6a00'),
       emissive: new THREE.Color('#ff3d00'),
-      emissiveIntensity: 1.75,
+      emissiveIntensity: 1.95,
       roughness: 0.3,
     });
   }
 
   /**
-   * Injects 3D world-space hash-noise rock grain, crevice darkening, grazing
-   * silhouette rim highlights, and localized Eye/lava bounce into PBR stone & iron.
+   * Injects 3D world-space rock grain, facet edge relief, and radiant proximity bounce
+   * from the Eye and lava channels into the dark volcanic PBR stone & iron.
    */
   applyVolcanicRockShader(material, detailScale = 1.0, rimStrength = 1.0) {
     material.onBeforeCompile = (shader) => {
@@ -134,34 +134,36 @@ export class BaradDurFortress {
 
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <dithering_fragment>',
-        `// Organic 3D volcanic grain & grazing facet rim highlights (zero periodic stripes)
+        `// Organic 3D volcanic grain & facet edge highlights
          float grain = rockGrain(vWorldPos * uDetailScale);
-         float ridgeMask = clamp(0.55 + 0.70 * grain, 0.30, 1.15);
+         float ridgeMask = clamp(0.60 + 0.60 * grain, 0.35, 1.20);
 
-         // True Fresnel grazing silhouette factor: strictly near edges of the tower (normal.z ~ 0)
-         float fresnelRim = pow(clamp(1.0 - abs(normal.z), 0.0, 1.0), 2.8);
-         float upwardLedge = pow(max(0.0, normal.y), 2.2);
+         // Grazing edge factor: highlights protruding architectural ridges across the tower
+         float edgeFactor = pow(clamp(1.0 - max(0.0, normal.z), 0.0, 1.0), 1.6);
+         float upwardLedge = pow(max(0.0, normal.y), 1.8);
 
-         // 1. Subtle cold slate-iron rim on grazing left-side ridges (strictly silhouette edges)
-         float coldRim = pow(max(0.0, dot(normal, normalize(vec3(-0.95, 0.25, -0.15)))), 3.2) * fresnelRim;
-         // 2. Subtle deep crimson volcanic rim on grazing right-side ridges (strictly silhouette edges)
-         float warmRim = pow(max(0.0, dot(normal, normalize(vec3(0.95, 0.15, -0.20)))), 3.2) * fresnelRim;
+         // 1. Subtle cold slate-iron sheen on left-facing facets & ridges
+         float coldKey = pow(max(0.0, dot(normal, normalize(vec3(-0.85, 0.35, 0.38)))), 2.2) * (0.35 + 0.65 * edgeFactor);
+         // 2. Subtle volcanic crimson sheen on right-facing facets
+         float warmFill = pow(max(0.0, dot(normal, normalize(vec3(0.85, 0.25, 0.45)))), 2.2) * (0.35 + 0.65 * edgeFactor);
 
-         // 3. Directional radiance from the Great Eye (Y = 177) on inward-facing horn & crown edges
+         // 3. Directional radiance from the Great Eye (Y = 177, Z = 14) onto the summit & upper ledges
          vec3 toEye = vec3(0.0, 177.0, 14.0) - vWorldPos;
          float eyeDist = length(toEye);
          vec3 eyeDir = toEye / max(0.001, eyeDist);
-         float eyeFacing = clamp(dot(normal, normalize(vec3(eyeDir.x, eyeDir.y * 0.6, 0.45))), 0.0, 1.0);
-         float eyeProximity = pow(clamp(1.0 - eyeDist / 68.0, 0.0, 1.0), 2.2) * (0.28 * fresnelRim + 0.72 * pow(eyeFacing, 1.5));
+         float eyeFacing = max(0.0, dot(normal, eyeDir));
+         float eyeProximity = pow(clamp(1.0 - eyeDist / 85.0, 0.0, 1.0), 2.0)
+                            * (0.28 * edgeFactor + 0.72 * pow(eyeFacing, 1.4));
 
-         // 4. Lower volcanic canyon bounce (Y < 42)
-         float lavaBounce = pow(clamp(1.0 - vWorldPos.y / 42.0, 0.0, 1.0), 1.8) * max(0.0, -normal.y * 0.5 + 0.35 * fresnelRim);
+         // 4. Lower volcanic canyon bounce from Gorgoroth (Y < 48)
+         float lavaBounce = pow(clamp(1.0 - vWorldPos.y / 48.0, 0.0, 1.0), 1.6)
+                          * max(0.0, -normal.y * 0.45 + 0.35 * edgeFactor);
 
-         gl_FragColor.rgb *= (0.62 + 0.52 * grain);
-         gl_FragColor.rgb += vec3(0.032, 0.040, 0.054) * coldRim * ridgeMask * uRimStrength;
-         gl_FragColor.rgb += vec3(0.048, 0.014, 0.005) * warmRim * ridgeMask * uRimStrength;
-         gl_FragColor.rgb += vec3(0.015, 0.018, 0.024) * upwardLedge * ridgeMask;
-         gl_FragColor.rgb += vec3(0.220, 0.062, 0.008) * eyeProximity * ridgeMask;
+         gl_FragColor.rgb *= (0.65 + 0.40 * grain);
+         gl_FragColor.rgb += vec3(0.024, 0.030, 0.042) * coldKey * ridgeMask * uRimStrength;
+         gl_FragColor.rgb += vec3(0.038, 0.012, 0.005) * warmFill * ridgeMask * uRimStrength;
+         gl_FragColor.rgb += vec3(0.016, 0.020, 0.026) * upwardLedge * ridgeMask;
+         gl_FragColor.rgb += vec3(0.280, 0.085, 0.010) * eyeProximity * ridgeMask;
          gl_FragColor.rgb += vec3(0.048, 0.010, 0.002) * lavaBounce * ridgeMask;
          #include <dithering_fragment>`
       );
@@ -169,53 +171,30 @@ export class BaradDurFortress {
   }
 
   buildFortress() {
-    // Tier 1: Colossal Volcanic Mountain Spur & Buttressed Base (Y: -8 to 55)
-    this.buildVolcanicMountainBase();
+    // Tier 1: Colossal Mountain Foundation & Terraced Battered Base (Y: -8 to 55)
+    this.buildMountainFoundation();
 
-    // Tier 2: Lower Fortress, Asymmetric Bastions & Flying Buttresses (Y: 35 to 102)
-    this.buildLowerCitadel();
+    // Tier 2: Lower Fortress Citadels, Prow Barbican & Asymmetric Bastions (Y: 20 to 110)
+    this.buildLowerCitadels();
 
-    // Tier 3: Mid Keep, Radial Blade Ribs & Clustered Needle Spires (Y: 85 to 145)
+    // Tier 3: Mid Keep, Radial Blade Ribs & Clustered Needle Spires (Y: 65 to 148)
     this.buildMidKeepAndRibs();
 
-    // Tier 4: Upper Spire & Concave Dark Crown of Lugbúrz (Y: 132 to 170)
+    // Tier 4: Upper Spire, Cantilevered Bartizans & The Dark Crown Saddle (Y: 128 to 170)
     this.buildUpperCrown();
 
-    // Tier 5: The Iconic Twin Crescent Horns Framing the Great Eye (Y: 148 to 208)
+    // Tier 5: Colossal Twin Crescent Horns Framing the Eye (Y: 148 to 209)
     this.buildSummitHorns();
 
-    // Surface-Integrated Volcanic Cracks & Micro-Scale Forge Slits
+    // Recessed Molten Lava Cracks & Asymmetric Forge Embrasures
     this.buildRecessedLavaCracks();
     this.buildAsymmetricEmbrasures();
   }
 
-  sculptArchitecture(geom, { radialNoise = 1.5, verticalFlutes = 8, fluteDepth = 0.12, twist = 0.0 } = {}) {
-    const pos = geom.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i);
-      let y = pos.getY(i);
-      let z = pos.getZ(i);
-
-      const r = Math.hypot(x, z);
-      if (r > 0.001) {
-        const angle = Math.atan2(z, x) + y * twist;
-        const flute = Math.cos(angle * verticalFlutes) * fluteDepth;
-        const crag = rockNoise3D(x * 0.35, y * 0.25, z * 0.35) * radialNoise;
-        const strataStep = Math.sin(y * 0.55 + Math.cos(angle * 3.0)) * (radialNoise * 0.35);
-
-        const scale = Math.max(0.25, 1.0 + flute + (crag + strataStep) / Math.max(4.0, r));
-        x = Math.cos(angle) * r * scale;
-        z = Math.sin(angle) * r * scale;
-      }
-
-      y += rockNoise3D(x * 0.5, y * 0.4, z * 0.5) * (radialNoise * 0.35);
-      pos.setXYZ(i, x, y, z);
-    }
-    geom.computeVertexNormals();
-    return geom;
-  }
-
-  createTaperedSweepGeometry(curve, segments, radiusStart, radiusEnd, radialSides = 6, cragFactor = 0.4, aspectX = 0.65) {
+  /**
+   * Helper: Swept tapered extrusion with multi-faceted blade cross-section
+   */
+  createTaperedSweepGeometry(curve, segments, radiusStart, radiusEnd, radialSides = 6, cragFactor = 0.35, aspectX = 0.65) {
     const frames = curve.computeFrenetFrames(segments, false);
     const positions = [];
     const indices = [];
@@ -226,13 +205,12 @@ export class BaradDurFortress {
       const N = frames.normals[i];
       const B = frames.binormals[i];
 
-      // Concave gothic blade taper toward razor-sharp tip
-      const rBase = radiusStart * Math.pow(1.0 - u, 1.32) + radiusEnd * u;
+      const rBase = radiusStart * Math.pow(1.0 - u, 1.28) + radiusEnd * u;
 
       for (let j = 0; j < radialSides; j++) {
         const theta = (j / radialSides) * Math.PI * 2;
-        const sharpMod = (j % 2 === 0) ? 1.22 : 0.72;
-        const nVal = 1.0 + rockNoise3D(pt.x * 0.4 + j, pt.y * 0.4, pt.z * 0.4) * cragFactor * (1.0 - u * 0.5);
+        const sharpMod = (j % 2 === 0) ? 1.24 : 0.74;
+        const nVal = 1.0 + rockNoise3D(pt.x * 0.4 + j, pt.y * 0.4, pt.z * 0.4) * cragFactor * (1.0 - u * 0.45);
 
         const rx = Math.cos(theta) * rBase * aspectX * sharpMod * nVal;
         const ry = Math.sin(theta) * rBase * sharpMod * nVal;
@@ -274,10 +252,14 @@ export class BaradDurFortress {
     return geom;
   }
 
-  buildVolcanicMountainBase() {
-    // 1. Unified Continuous Mountain-to-Crown Core Spine (Y: -8 to 156, 40 vertical rings, zero horizontal cylinder ledges!)
+  /**
+   * 1. Colossal Mountain Foundation & Terraced Battered Base (Y: -8 to 55)
+   * Constructs the central Gothic core with vertical fluted piers and setback terraces.
+   */
+  buildMountainFoundation() {
     const totalHeight = 164;
-    const spineGeom = new THREE.CylinderGeometry(1, 1, totalHeight, 28, 36, false);
+    // 32 radial segments with 44 vertical rings for fine architectural relief
+    const spineGeom = new THREE.CylinderGeometry(1, 1, totalHeight, 32, 44, false);
     const pos = spineGeom.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const vx = pos.getX(i);
@@ -286,23 +268,38 @@ export class BaradDurFortress {
       const worldY = vy + 74; // -8 to +156
       const t = THREE.MathUtils.clamp((worldY + 8) / totalHeight, 0, 1);
 
-      // Slender Gothic fortress spine (r=46 at base tapering to 11.2 at crown), allowing the 3D blade ribs & bastions to project boldly
-      const baseFlare = 28.0 * Math.pow(1.0 - t, 2.4);
-      const upperTaper = 11.2 + 8.5 * Math.pow(1.0 - t, 1.2);
-      const targetR = upperTaper + baseFlare;
+      // Slender Gothic fortress spine profile
+      const baseFlare = 28.0 * Math.pow(1.0 - t, 2.3);
+      const upperTaper = 11.2 + 8.2 * Math.pow(1.0 - t, 1.25);
+      let targetR = upperTaper + baseFlare;
+
+      // Architectural setback ledges at Y=46, Y=92, and Y=132
+      const ledge1 = smoothstepLedge(worldY, 44, 48) * 2.8;
+      const ledge2 = smoothstepLedge(worldY, 90, 94) * 2.2;
+      const ledge3 = smoothstepLedge(worldY, 130, 134) * 1.6;
+      targetR += ledge1 + ledge2 + ledge3;
 
       const r = Math.hypot(vx, vz);
       if (r > 0.001) {
         const angle = Math.atan2(vz, vx);
-        // Organic 3D volcanic crags & subtle architectural facets (no regular alternating stripes)
-        const crag = rockNoise3D(Math.cos(angle) * 3.5, worldY * 0.16, Math.sin(angle) * 3.5) * (3.4 * (1.0 - t * 0.65) + 0.8);
+        // 12 Gothic architectural fluting piers running vertically up the spine
+        const gothicFluting = Math.cos(angle * 12.0) * (1.8 * (1.0 - t * 0.5));
+        const crag = rockNoise3D(Math.cos(angle) * 3.5, worldY * 0.16, Math.sin(angle) * 3.5)
+                   * (3.0 * (1.0 - t * 0.65) + 0.6);
         const asym = Math.sin(angle * 2.0 + 1.2) * 0.06 * (1.0 - t * 0.5);
 
-        const finalR = Math.max(4.0, targetR * (1.0 + asym) + crag);
+        const finalR = Math.max(4.0, targetR * (1.0 + asym) + gothicFluting + crag);
         pos.setX(i, Math.cos(angle) * finalR);
         pos.setZ(i, Math.sin(angle) * finalR);
       }
     }
+
+    function smoothstepLedge(y, y0, y1) {
+      if (y < y0 || y > y1 + 6) return 0;
+      if (y <= y1) return (y - y0) / (y1 - y0);
+      return Math.max(0, 1.0 - (y - y1) / 6.0);
+    }
+
     spineGeom.computeVertexNormals();
     const spineMesh = new THREE.Mesh(spineGeom, this.materials.basalt);
     spineMesh.position.y = 74;
@@ -310,14 +307,14 @@ export class BaradDurFortress {
     spineMesh.receiveShadow = true;
     this.group.add(spineMesh);
 
-    // 2. Asymmetric flanking cliff massifs anchoring the mountain base into Gorgoroth
+    // Asymmetric flanking cliff massifs anchoring the mountain base into Gorgoroth
     const cliffMassifs = [
-      { x0: -52, x1: -28, y0: -6, y1: 48, z0: 22,  z1: 12, rBot: 26 },
-      { x0: 54,  x1: 29,  y0: -6, y1: 44, z0: 18,  z1: 10, rBot: 25 },
-      { x0: -32, x1: -16, y0: -6, y1: 54, z0: 36,  z1: 18, rBot: 22 },
-      { x0: 34,  x1: 17,  y0: -6, y1: 50, z0: 34,  z1: 17, rBot: 22 },
-      { x0: -62, x1: -34, y0: -6, y1: 42, z0: -10, z1: -6, rBot: 28 },
-      { x0: 64,  x1: 35,  y0: -6, y1: 44, z0: -8,  z1: -5, rBot: 27 },
+      { x0: -54, x1: -28, y0: -6, y1: 48, z0: 22,  z1: 12, rBot: 26 },
+      { x0: 56,  x1: 29,  y0: -6, y1: 44, z0: 18,  z1: 10, rBot: 25 },
+      { x0: -34, x1: -16, y0: -6, y1: 54, z0: 38,  z1: 18, rBot: 22 },
+      { x0: 36,  x1: 17,  y0: -6, y1: 50, z0: 36,  z1: 17, rBot: 22 },
+      { x0: -64, x1: -34, y0: -6, y1: 42, z0: -10, z1: -6, rBot: 28 },
+      { x0: 66,  x1: 35,  y0: -6, y1: 44, z0: -8,  z1: -5, rBot: 27 },
     ];
 
     cliffMassifs.forEach((c) => {
@@ -333,16 +330,16 @@ export class BaradDurFortress {
       this.group.add(m);
     });
 
-    // 3. Eight Swept-Back Flying Wedge Buttresses clawing into the plain
+    // Eight Swept-Back Flying Wedge Buttresses clawing into the plain
     const buttressConfigs = [
-      { angle: -0.38, reach: 72, h: 72, r0: 9.2 },
-      { angle: 0.38,  reach: 70, h: 70, r0: 8.8 },
-      { angle: -0.88, reach: 78, h: 66, r0: 9.6 },
-      { angle: 0.92,  reach: 76, h: 64, r0: 9.4 },
-      { angle: -1.45, reach: 68, h: 60, r0: 8.4 },
-      { angle: 1.48,  reach: 70, h: 62, r0: 8.6 },
-      { angle: -2.35, reach: 62, h: 54, r0: 7.8 },
-      { angle: 2.35,  reach: 62, h: 54, r0: 7.8 },
+      { angle: -0.38, reach: 74, h: 74, r0: 9.6 },
+      { angle: 0.38,  reach: 72, h: 72, r0: 9.2 },
+      { angle: -0.88, reach: 80, h: 68, r0: 10.0 },
+      { angle: 0.92,  reach: 78, h: 66, r0: 9.8 },
+      { angle: -1.45, reach: 70, h: 62, r0: 8.8 },
+      { angle: 1.48,  reach: 72, h: 64, r0: 9.0 },
+      { angle: -2.35, reach: 64, h: 56, r0: 8.2 },
+      { angle: 2.35,  reach: 64, h: 56, r0: 8.2 },
     ];
 
     buttressConfigs.forEach((b) => {
@@ -350,11 +347,11 @@ export class BaradDurFortress {
       const sin = Math.sin(b.angle);
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(cos * b.reach, -4, sin * b.reach),
-        new THREE.Vector3(cos * (b.reach * 0.68), b.h * 0.45, sin * (b.reach * 0.68)),
-        new THREE.Vector3(cos * (b.reach * 0.45), b.h * 0.78, sin * (b.reach * 0.45)),
-        new THREE.Vector3(cos * 16, b.h, sin * 16),
+        new THREE.Vector3(cos * (b.reach * 0.70), b.h * 0.42, sin * (b.reach * 0.70)),
+        new THREE.Vector3(cos * (b.reach * 0.46), b.h * 0.75, sin * (b.reach * 0.46)),
+        new THREE.Vector3(cos * 17, b.h, sin * 17),
       ]);
-      const geom = this.createTaperedSweepGeometry(curve, 16, b.r0, 0.35, 6, 0.32, 0.42);
+      const geom = this.createTaperedSweepGeometry(curve, 16, b.r0, 0.4, 6, 0.32, 0.44);
       const mesh = new THREE.Mesh(geom, this.materials.ironBasalt);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -362,8 +359,24 @@ export class BaradDurFortress {
     });
   }
 
-  buildLowerCitadel() {
-    // Engaged Asymmetric Secondary Bastion Spires (rooted inside the base, projecting boldly at Y=50..128)
+  /**
+   * 2. Lower Fortress Citadels, Prow Barbican & Asymmetric Bastions (Y: 20 to 110)
+   */
+  buildLowerCitadels() {
+    // A. Front Prow Barbican: A faceted Gothic gate-bastion thrusting forward toward camera (Z=24..42)
+    const barbicanCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, -4, 46),
+      new THREE.Vector3(0, 24, 38),
+      new THREE.Vector3(0, 48, 28),
+      new THREE.Vector3(0, 62, 22),
+    ]);
+    const barbicanGeom = this.createTaperedSweepGeometry(barbicanCurve, 14, 15.0, 0.6, 6, 0.28, 0.75);
+    const barbicanMesh = new THREE.Mesh(barbicanGeom, this.materials.ironBasalt);
+    barbicanMesh.castShadow = true;
+    barbicanMesh.receiveShadow = true;
+    this.group.add(barbicanMesh);
+
+    // B. Engaged Asymmetric Bastion Spires rooted in the foundation, projecting boldly at Y=50..128
     const bastions = [
       { x0: -32, x1: -24, y0: 12, y1: 118, z0: 12, z1: 8,  rBot: 16.5 },
       { x0: 30,  x1: 23,  y0: 14, y1: 126, z0: 10, z1: 7,  rBot: 15.8 },
@@ -380,7 +393,7 @@ export class BaradDurFortress {
         new THREE.Vector3(b.x0 * 0.45 + b.x1 * 0.55, b.y0 + (b.y1 - b.y0) * 0.78, b.z0 * 0.45 + b.z1 * 0.55),
         new THREE.Vector3(b.x1, b.y1, b.z1),
       ]);
-      const mainGeom = this.createTaperedSweepGeometry(mainCurve, 18, b.rBot, 0.18, 7, 0.28, 0.82);
+      const mainGeom = this.createTaperedSweepGeometry(mainCurve, 18, b.rBot, 0.22, 7, 0.30, 0.82);
       const mainMesh = new THREE.Mesh(mainGeom, this.materials.basalt);
       mainMesh.castShadow = true;
       mainMesh.receiveShadow = true;
@@ -390,45 +403,48 @@ export class BaradDurFortress {
       const sideSign = Math.sign(b.x0) || 1;
       const barbCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(b.x0, b.y0 + 6, b.z0),
-        new THREE.Vector3(b.x0 + sideSign * 3.8, b.y0 + (b.y1 - b.y0) * 0.42, b.z0),
-        new THREE.Vector3(b.x0 + sideSign * 4.5, b.y0 + (b.y1 - b.y0) * 0.68, b.z0),
+        new THREE.Vector3(b.x0 + sideSign * 4.0, b.y0 + (b.y1 - b.y0) * 0.42, b.z0),
+        new THREE.Vector3(b.x0 + sideSign * 4.8, b.y0 + (b.y1 - b.y0) * 0.68, b.z0),
       ]);
-      const barbGeom = this.createTaperedSweepGeometry(barbCurve, 12, b.rBot * 0.58, 0.14, 5, 0.22, 0.65);
+      const barbGeom = this.createTaperedSweepGeometry(barbCurve, 12, b.rBot * 0.58, 0.16, 5, 0.24, 0.65);
       this.group.add(new THREE.Mesh(barbGeom, this.materials.ironBasalt));
     });
   }
 
+  /**
+   * 3. Mid Keep, Radial Blade Ribs & Clustered Needle Spires (Y: 65 to 148)
+   */
   buildMidKeepAndRibs() {
-    // 1. 12 Swept Vertical Blade Buttresses (The iconic ribbed iron-stone spine of Barad-dûr)
+    // 12 Swept Vertical Blade Buttresses (The ribbed iron-stone spine of Barad-dûr)
     for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2 + 0.12;
+      const angle = (i / 12) * Math.PI * 2 + 0.14;
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
-      const asymH = 140 + (i % 4) * 5.0;
+      const asymH = 142 + (i % 4) * 5.0;
 
       const ribCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(cos * 36, 28, sin * 36),
-        new THREE.Vector3(cos * 26, 74, sin * 26),
-        new THREE.Vector3(cos * 19.5, 112, sin * 19.5),
-        new THREE.Vector3(cos * 13.5, asymH, sin * 13.5),
+        new THREE.Vector3(cos * 37, 26, sin * 37),
+        new THREE.Vector3(cos * 27, 72, sin * 27),
+        new THREE.Vector3(cos * 20.5, 112, sin * 20.5),
+        new THREE.Vector3(cos * 14.0, asymH, sin * 14.0),
       ]);
-      const ribGeom = this.createTaperedSweepGeometry(ribCurve, 18, 5.2, 0.45, 5, 0.3, 0.35);
+      const ribGeom = this.createTaperedSweepGeometry(ribCurve, 18, 5.5, 0.45, 5, 0.32, 0.38);
       const ribMesh = new THREE.Mesh(ribGeom, this.materials.ironBasalt);
       ribMesh.castShadow = true;
       ribMesh.receiveShadow = true;
       this.group.add(ribMesh);
     }
 
-    // 2. Boldly Projecting Gothic Needle Spires flanking the Mid-Keep (bases buried inside the lower bastions)
+    // Boldly Projecting Gothic Needle Spires flanking the Mid-Keep
     const needleSpires = [
-      { x0: -23, x1: -20, yStart: 48, yEnd: 152, z: 7,  r0: 6.2 },
-      { x0: 22,  x1: 19,  yStart: 52, yEnd: 156, z: 6,  r0: 6.0 },
-      { x0: -28, x1: -24, yStart: 38, yEnd: 138, z: -5, r0: 6.8 },
-      { x0: 27,  x1: 23,  yStart: 42, yEnd: 142, z: -4, r0: 6.6 },
-      { x0: -16, x1: -14, yStart: 76, yEnd: 164, z: 9,  r0: 4.8 },
-      { x0: 16,  x1: 14,  yStart: 80, yEnd: 166, z: 8,  r0: 4.8 },
-      { x0: -11, x1: -9.5, yStart: 96, yEnd: 158, z: 11, r0: 3.6 },
-      { x0: 11,  x1: 9.8,  yStart: 98, yEnd: 160, z: 10, r0: 3.6 },
+      { x0: -23, x1: -20, yStart: 48, yEnd: 152, z: 8,  r0: 6.4 },
+      { x0: 22,  x1: 19,  yStart: 52, yEnd: 156, z: 7,  r0: 6.2 },
+      { x0: -28, x1: -24, yStart: 38, yEnd: 138, z: -4, r0: 7.0 },
+      { x0: 27,  x1: 23,  yStart: 42, yEnd: 142, z: -3, r0: 6.8 },
+      { x0: -16, x1: -14, yStart: 76, yEnd: 164, z: 10, r0: 5.0 },
+      { x0: 16,  x1: 14,  yStart: 80, yEnd: 166, z: 9,  r0: 5.0 },
+      { x0: -11, x1: -9.5, yStart: 96, yEnd: 158, z: 12, r0: 3.8 },
+      { x0: 11,  x1: 9.8,  yStart: 98, yEnd: 160, z: 11, r0: 3.8 },
     ];
 
     needleSpires.forEach((s) => {
@@ -437,7 +453,7 @@ export class BaradDurFortress {
         new THREE.Vector3((s.x0 + s.x1) * 0.5, (s.yStart + s.yEnd) * 0.5, s.z * 0.95),
         new THREE.Vector3(s.x1, s.yEnd, s.z * 0.9),
       ]);
-      const geom = this.createTaperedSweepGeometry(curve, 14, s.r0, 0.14, 5, 0.28, 0.62);
+      const geom = this.createTaperedSweepGeometry(curve, 14, s.r0, 0.16, 5, 0.28, 0.62);
       const mesh = new THREE.Mesh(geom, this.materials.ironBasalt);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -445,19 +461,34 @@ export class BaradDurFortress {
     });
   }
 
+  /**
+   * 4. Upper Spire, Cantilevered Bartizans & The Dark Crown Saddle (Y: 128 to 170)
+   * Forms the architectural cradle beneath the Eye:
+   * - Deep U-shaped saddle notch at Y=156 that dips in the center so the Eye's lower eyelid is completely unclipped
+   * - Flanking crown talons framing the flame perimeter
+   */
   buildUpperCrown() {
-
-    // 2. Concave U-Shaped Dark Crown Saddle at Y = 156 (dips in front-center so Eye is never clipped!)
-    const crownGeom = new THREE.CylinderGeometry(15.5, 11.2, 9, 18, 4, false);
-    this.sculptArchitecture(crownGeom, { radialNoise: 1.1, verticalFlutes: 12, fluteDepth: 0.16 });
+    // A. Concave U-Shaped Dark Crown Saddle at Y = 156
+    const crownGeom = new THREE.CylinderGeometry(15.5, 11.2, 9, 20, 4, false);
     const cPos = crownGeom.attributes.position;
     for (let i = 0; i < cPos.count; i++) {
-      const vx = cPos.getX(i);
-      const vy = cPos.getY(i);
-      const vz = cPos.getZ(i);
-      // Carve a deep U-shaped saddle notch in the center so the lower eyelid of the Eye is fully visible
-      const centerProximity = Math.max(0.0, 1.0 - Math.pow(vx / 13.0, 2.0));
-      cPos.setY(i, vy - centerProximity * 5.2);
+      let vx = cPos.getX(i);
+      let vy = cPos.getY(i);
+      let vz = cPos.getZ(i);
+
+      // Fluting and rock noise
+      const angle = Math.atan2(vz, vx);
+      const flute = Math.cos(angle * 12.0) * 0.14;
+      const crag = rockNoise3D(vx * 0.4, vy * 0.4, vz * 0.4) * 0.9;
+      const r = Math.hypot(vx, vz) * (1.0 + flute) + crag;
+      vx = Math.cos(angle) * r;
+      vz = Math.sin(angle) * r;
+
+      // Deep U-shaped saddle notch in the front center so Eye lower eyelid is completely visible
+      const centerProximity = Math.max(0.0, 1.0 - Math.pow(vx / 13.5, 2.0));
+      vy -= centerProximity * 5.4;
+
+      cPos.setXYZ(i, vx, vy, vz);
     }
     crownGeom.computeVertexNormals();
     const crownMesh = new THREE.Mesh(crownGeom, this.materials.summitHorn);
@@ -466,7 +497,7 @@ export class BaradDurFortress {
     crownMesh.receiveShadow = true;
     this.group.add(crownMesh);
 
-    // 3. Ring of Jagged Crown Talons (placed on the sides & back so they frame the Eye without blocking its center)
+    // B. Flanking Crown Talons (positioned on the sides and back so they frame the Eye without occluding it)
     const crownTalons = [
       { x: -12.5, z: 6.5,  h: 21, tiltX: -0.24, tiltZ: 0.12 },
       { x: 12.5,  z: 6.5,  h: 22, tiltX: 0.24,  tiltZ: 0.12 },
@@ -482,51 +513,56 @@ export class BaradDurFortress {
         new THREE.Vector3(t.x + t.tiltX * 8, 152 + t.h * 0.55, t.z + t.tiltZ * 6),
         new THREE.Vector3(t.x + t.tiltX * 12, 152 + t.h, t.z + t.tiltZ * 9),
       ]);
-      const geom = this.createTaperedSweepGeometry(curve, 10, 2.5, 0.16, 5, 0.25, 0.6);
+      const geom = this.createTaperedSweepGeometry(curve, 10, 2.6, 0.16, 5, 0.25, 0.6);
       const mesh = new THREE.Mesh(geom, this.materials.summitHorn);
       this.group.add(mesh);
     });
   }
 
+  /**
+   * 5. Colossal Twin Crescent Horns Framing the Eye (Y: 148 to 209)
+   * The iconic silhouette crowning Barad-dûr. Monumental, multi-faceted black iron horns
+   * that curl inward to encircle and focus upon the Eye of Sauron.
+   */
   buildSummitHorns() {
-    // 1. Massive Left Crescent Horn (grows from crown at Y=149, sweeps out to X=-27.5, curves in to X=-17.5 at Y=208)
+    // A. Massive Left Crescent Horn
     const leftHornCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-8.5, 149, 0),
-      new THREE.Vector3(-18.5, 161, 1.2),
-      new THREE.Vector3(-26.8, 176, 2.0),
-      new THREE.Vector3(-27.2, 192, 1.0),
-      new THREE.Vector3(-22.0, 203, -0.5),
-      new THREE.Vector3(-17.5, 208, -1.2),
+      new THREE.Vector3(-8.8, 149, 0.2),
+      new THREE.Vector3(-19.0, 161, 1.4),
+      new THREE.Vector3(-27.2, 176, 2.2),
+      new THREE.Vector3(-27.6, 192, 1.0),
+      new THREE.Vector3(-22.2, 203, -0.5),
+      new THREE.Vector3(-17.6, 208, -1.2),
     ]);
-    const leftHornGeom = this.createTaperedSweepGeometry(leftHornCurve, 28, 6.6, 0.22, 6, 0.28, 0.62);
+    const leftHornGeom = this.createTaperedSweepGeometry(leftHornCurve, 28, 7.0, 0.22, 6, 0.28, 0.62);
     const leftHornMesh = new THREE.Mesh(leftHornGeom, this.materials.summitHorn);
     leftHornMesh.castShadow = true;
     leftHornMesh.receiveShadow = true;
     this.group.add(leftHornMesh);
 
-    // 2. Massive Right Crescent Horn
+    // B. Massive Right Crescent Horn
     const rightHornCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(8.5, 149, 0),
-      new THREE.Vector3(18.8, 161, 1.2),
-      new THREE.Vector3(27.2, 176, 2.0),
-      new THREE.Vector3(27.6, 192, 1.0),
-      new THREE.Vector3(22.4, 204, -0.5),
-      new THREE.Vector3(17.8, 209, -1.2),
+      new THREE.Vector3(8.8, 149, 0.2),
+      new THREE.Vector3(19.2, 161, 1.4),
+      new THREE.Vector3(27.5, 176, 2.2),
+      new THREE.Vector3(27.8, 192, 1.0),
+      new THREE.Vector3(22.5, 204, -0.5),
+      new THREE.Vector3(17.9, 209, -1.2),
     ]);
-    const rightHornGeom = this.createTaperedSweepGeometry(rightHornCurve, 28, 6.6, 0.22, 6, 0.28, 0.62);
+    const rightHornGeom = this.createTaperedSweepGeometry(rightHornCurve, 28, 7.0, 0.22, 6, 0.28, 0.62);
     const rightHornMesh = new THREE.Mesh(rightHornGeom, this.materials.summitHorn);
     rightHornMesh.castShadow = true;
     rightHornMesh.receiveShadow = true;
     this.group.add(rightHornMesh);
 
-    // 3. Jagged Dorsal Barbs & Outer Serrations along both Horns
+    // C. Jagged Dorsal Barbs & Outer Serrations along both Horns
     const hornBarbs = [
-      { p0: [-20.5, 163, 1.2], p1: [-30.0, 172, 1.6], r: 2.5 },
-      { p0: [-26.2, 177, 1.8], p1: [-34.0, 188, 2.0], r: 2.2 },
-      { p0: [-25.5, 191, 1.0], p1: [-30.5, 201, 0.5], r: 1.7 },
-      { p0: [20.8,  164, 1.2], p1: [30.5,  173, 1.6], r: 2.5 },
-      { p0: [26.5,  178, 1.8], p1: [34.5,  189, 2.0], r: 2.2 },
-      { p0: [25.8,  192, 1.0], p1: [31.0,  202, 0.5], r: 1.7 },
+      { p0: [-21.0, 163, 1.4], p1: [-30.5, 172, 1.8], r: 2.6 },
+      { p0: [-26.6, 177, 2.0], p1: [-34.5, 188, 2.2], r: 2.3 },
+      { p0: [-25.8, 191, 1.0], p1: [-31.0, 201, 0.5], r: 1.8 },
+      { p0: [21.2,  164, 1.4], p1: [31.0,  173, 1.8], r: 2.6 },
+      { p0: [26.8,  178, 2.0], p1: [35.0,  189, 2.2], r: 2.3 },
+      { p0: [26.0,  192, 1.0], p1: [31.5,  202, 0.5], r: 1.8 },
     ];
 
     hornBarbs.forEach((b) => {
@@ -534,14 +570,16 @@ export class BaradDurFortress {
       const v1 = new THREE.Vector3(...b.p1);
       const mid = v0.clone().lerp(v1, 0.5).add(new THREE.Vector3(0, -1.2, 0));
       const curve = new THREE.CatmullRomCurve3([v0, mid, v1]);
-      const geom = this.createTaperedSweepGeometry(curve, 8, b.r, 0.14, 5, 0.2, 0.5);
+      const geom = this.createTaperedSweepGeometry(curve, 8, b.r, 0.15, 5, 0.22, 0.52);
       const mesh = new THREE.Mesh(geom, this.materials.summitHorn);
       this.group.add(mesh);
     });
   }
 
+  /**
+   * Recessed Molten Lava Cracks
+   */
   buildRecessedLavaCracks() {
-    // Short, jagged magma seams tucked deep inside the lower mountain gullies (partially occluded by rock)
     const crackPaths = [
       // Left-front deep gully seam
       [
@@ -575,15 +613,17 @@ export class BaradDurFortress {
 
     crackPaths.forEach((pts) => {
       const curve = new THREE.CatmullRomCurve3(pts);
-      const geom = this.createTaperedSweepGeometry(curve, 12, 0.55, 0.12, 4, 0.45, 0.50);
+      const geom = this.createTaperedSweepGeometry(curve, 12, 0.58, 0.12, 4, 0.45, 0.50);
       const mesh = new THREE.Mesh(geom, this.materials.lavaFissure);
       this.fissureMeshes.push(mesh);
       this.group.add(mesh);
     });
   }
 
+  /**
+   * Asymmetric Forge Embrasures
+   */
   buildAsymmetricEmbrasures() {
-    // Single, staggered ultra-narrow vertical gothic furnace slits (zero side-by-side || pairs)
     const slits = [
       { x: -23.8, y: 64,  z: 21.5, w: 0.16, h: 1.5 },
       { x: 22.8,  y: 73,  z: 18.2, w: 0.16, h: 1.6 },

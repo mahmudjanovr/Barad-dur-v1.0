@@ -154,8 +154,16 @@ export class SceneManager {
   }
 
   buildEyeOfSauron() {
-    // Layer A: Volumetric Flame Corona & Heat-Plume Shroud behind the Eye (Y = 178, Z = 3.0)
-    const coronaGeom = new THREE.PlaneGeometry(82, 50, 1, 1);
+    // Layer A: Volumetric Flame Corona & Heat-Plume Shroud behind the Eye (Y = 178, Z = 2.8)
+    const coronaGeom = new THREE.PlaneGeometry(86, 54, 24, 16);
+    const cPos = coronaGeom.attributes.position;
+    for (let i = 0; i < cPos.count; i++) {
+      const x = cPos.getX(i);
+      const r2 = Math.pow(x / 43, 2.0);
+      cPos.setZ(i, -Math.pow(Math.max(0.0, 1.0 - r2), 1.5) * 3.5);
+    }
+    coronaGeom.computeVertexNormals();
+
     this.eyeCoronaMaterial = new THREE.ShaderMaterial({
       vertexShader: EyeVertexShader,
       fragmentShader: EyeCoronaFragmentShader,
@@ -171,11 +179,21 @@ export class SceneManager {
     });
     this.eyeCoronaMesh = new THREE.Mesh(coronaGeom, this.eyeCoronaMaterial);
     this.eyeCoronaMesh.name = 'EyeCoronaMesh';
-    this.eyeCoronaMesh.position.set(0, 178, 3.0);
+    this.eyeCoronaMesh.position.set(0, 178, 2.8);
     this.scene.add(this.eyeCoronaMesh);
 
-    // Layer B: Primary High-Detail Anatomical Eye & Flame Tongues (Y = 177, Z = 5.2)
-    const eyeGeom = new THREE.PlaneGeometry(60, 35, 1, 1);
+    // Layer B: 3D Curved Lenticular Anatomical Eye & Leaping Fire Tongues (Y = 177, Z = 5.4)
+    const eyeGeom = new THREE.PlaneGeometry(64, 38, 32, 20);
+    const pos = eyeGeom.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const r2 = Math.pow(x / 32, 2.0) + Math.pow(y / 19, 2.0);
+      const bulge = Math.max(0.0, 1.0 - r2);
+      pos.setZ(i, Math.pow(bulge, 1.35) * 3.2);
+    }
+    eyeGeom.computeVertexNormals();
+
     this.eyeMaterial = new THREE.ShaderMaterial({
       vertexShader: EyeVertexShader,
       fragmentShader: EyeFragmentShader,
@@ -194,7 +212,7 @@ export class SceneManager {
 
     this.eyeMesh = new THREE.Mesh(eyeGeom, this.eyeMaterial);
     this.eyeMesh.name = 'EyeOfSauronMesh';
-    this.eyeMesh.position.set(0, 177, 5.2);
+    this.eyeMesh.position.set(0, 177, 5.4);
     this.scene.add(this.eyeMesh);
   }
 
