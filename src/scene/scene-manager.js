@@ -26,6 +26,7 @@ import { EyeGazeController } from './eye-gaze-controller.js';
 import { ParticleVertexShader, ParticleFragmentShader } from '../shaders/particles-shader.js';
 import { SmokeVertexShader, SmokeFragmentShader } from '../shaders/smoke-shader.js';
 import { CinematicPostShader } from '../shaders/postprocessing-shader.js';
+import { AtmosphericRays } from '../models/atmospheric-rays.js';
 
 export class SceneManager {
   constructor(container, options = {}) {
@@ -52,6 +53,7 @@ export class SceneManager {
     this.lighting = null;
     this.cameraController = null;
     this.gazeController = null;
+    this.atmosphericRays = null;
 
     // Meshes with custom shaders
     this.eyeMesh = null;
@@ -132,6 +134,10 @@ export class SceneManager {
 
     // 6. Build the Layered Great Eye of Sauron (Housed inside the Summit Crown at Y = 172)
     this.buildEyeOfSauron();
+
+    // 6b. Build Volumetric Atmospheric Light Rays projecting from the Eye
+    this.atmosphericRays = new AtmosphericRays();
+    this.scene.add(this.atmosphericRays.group);
 
     // 7. Build 3D GPU Particle Simulation
     this.buildParticles();
@@ -300,8 +306,10 @@ export class SceneManager {
       fragmentShader: SmokeFragmentShader,
       uniforms: {
         uTime: { value: 0 },
-        uEyePosition: { value: new THREE.Vector3(0, 172, 4.2) },
+        uEyePosition: { value: new THREE.Vector3(0, 177, 5.4) },
+        uEyeGazeDir: { value: new THREE.Vector3(0, -0.1, 1) },
         uEyeIntensity: { value: 1.0 },
+        uAlertPulse: { value: 0.0 },
         uLavaIntensity: { value: 1.0 },
       },
       transparent: true,
@@ -544,30 +552,48 @@ export class SceneManager {
     if (this.smokeMaterial) {
       this.smokeMaterial.uniforms.uTime.value = elapsedTime;
       this.smokeMaterial.uniforms.uEyeIntensity.value = currentIntensity;
+      this.smokeMaterial.uniforms.uAlertPulse.value = alertPulse;
+      if (this.gazeController) {
+        this.smokeMaterial.uniforms.uEyeGazeDir.value.copy(this.gazeController.getGazeDirection3D());
+      }
     }
     if (this.terrain) {
       this.terrain.update(elapsedTime, currentIntensity);
     }
 
-    // 7. Update Post-Processing Uniforms
+    // 7. Update Volumetric Atmospheric Light Rays
+    if (this.atmosphericRays) {
+      this.atmosphericRays.update(
+        elapsedTime,
+        currentIntensity,
+        this.flareBurst,
+        alertPulse,
+        this.pupilCurrent
+      );
+    }
+
+    // 8. Update Post-Processing Uniforms
     if (this.postPass) {
       this.postPass.uniforms.uTime.value = elapsedTime;
     }
 
-    // 8. Update Lighting & Fortress Fissures
+    // 9. Update Lighting & Fortress Volcanic Stone Radiance
+    const gazeMultiplier = this.gazeController ? this.gazeController.getLightIntensityMultiplier() : 1.0;
+    const gazeDir = this.gazeController ? this.gazeController.getGazeDirection3D() : null;
+
     if (this.lighting) {
-      this.lighting.update(elapsedTime, currentIntensity, this.flareBurst);
+      this.lighting.update(elapsedTime, currentIntensity, this.flareBurst, this.pupilCurrent, gazeMultiplier);
     }
     if (this.fortress) {
-      this.fortress.update(elapsedTime, currentIntensity);
+      this.fortress.update(elapsedTime, currentIntensity, this.flareBurst, gazeDir);
     }
 
-    // 9. Update Camera Controller
+    // 10. Update Camera Controller
     if (this.cameraController) {
       this.cameraController.update(elapsedTime, this.reducedMotion);
     }
 
-    // 10. Render through Post-Processing Composer
+    // 11. Render through Post-Processing Composer
     if (this.composer && this.qualityTier !== 'low') {
       this.composer.render();
     } else {
@@ -578,6 +604,7 @@ export class SceneManager {
   destroy() {
     this.stop();
     this.gazeController?.resetToNeutral();
+    this.atmosphericRays?.destroy();
     this.lighting?.destroy();
     this.renderer?.dispose();
     if (this.renderer?.domElement?.parentElement) {

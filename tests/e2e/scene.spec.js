@@ -103,4 +103,23 @@ test.describe('Barad-dûr & The Eye of Sauron 3D Cinematic Experience', () => {
     expect(gazeState.dilation).toBeGreaterThan(0.6);
     expect(gazeState.dilation).toBeLessThan(1.5);
   });
+
+  test('cinematic lighting and atmospheric rays respond to eye gaze', async ({ page }) => {
+    await page.goto('/');
+
+    const lightingState = await page.evaluate(() => {
+      const sm = window.__baradDurApp?.sceneManager;
+      return {
+        hasSpot: !!sm?.lighting?.eyeGazeSpot,
+        hasMantle: !!sm?.lighting?.eyeMantleLight,
+        spotIntensity: sm?.lighting?.eyeGazeSpot?.intensity,
+        hasRays: !!sm?.atmosphericRays?.mesh,
+      };
+    });
+
+    expect(lightingState.hasSpot).toBe(true);
+    expect(lightingState.hasMantle).toBe(true);
+    expect(lightingState.hasRays).toBe(true);
+    expect(lightingState.spotIntensity).toBeGreaterThan(0);
+  });
 });

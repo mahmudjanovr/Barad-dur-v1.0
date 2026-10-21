@@ -113,4 +113,13 @@ describe('EyeGazeController — Procedural Searching & Pupil Dynamics', () => {
     expect(Math.abs(offset.x)).toBeLessThanOrEqual(0.92);
     expect(Math.abs(offset.y)).toBeLessThanOrEqual(0.65);
   });
+
+  it('calculates valid 3D gaze direction and state-driven light multipliers', () => {
+    controller.update(0.1, 2.0);
+    const dir = controller.getGazeDirection3D();
+    expect(dir.z).toBeGreaterThan(0.5);
+    expect(dir.length()).toBeCloseTo(1.0, 2);
+
+    expect(controller.getLightIntensityMultiplier()).toBeGreaterThanOrEqual(1.0);
+  });
 });

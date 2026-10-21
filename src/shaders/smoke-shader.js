@@ -25,7 +25,9 @@ varying vec3 vWorldPosition;
 
 uniform float uTime;
 uniform vec3 uEyePosition;
+uniform vec3 uEyeGazeDir;
 uniform float uEyeIntensity;
+uniform float uAlertPulse;
 uniform float uLavaIntensity;
 
 vec2 hash(vec2 p) {
@@ -71,16 +73,21 @@ void main() {
   float rawCloud = (n1 * 0.65 + n2 * 0.35);
   float density = smoothstep(-0.05, 0.45, rawCloud) * radialFade;
 
-  // Dynamic backlighting from the Great Eye (Y = 172)
+  // Dynamic backlighting & forward scattering from the Great Eye (Y = 177)
   float distToEye = length(vWorldPosition - uEyePosition);
-  float eyeLight = pow(clamp(1.0 - distToEye / 105.0, 0.0, 1.0), 2.0) * uEyeIntensity;
+  float eyeLight = pow(clamp(1.0 - distToEye / 135.0, 0.0, 1.0), 1.8) * (uEyeIntensity + uAlertPulse * 0.45);
+
+  // Directional forward scatter: clouds directly in the gaze axis catch a hot molten highlight
+  vec3 dirFromEye = (distToEye > 0.01) ? normalize(vWorldPosition - uEyePosition) : vec3(0.0, 0.0, 1.0);
+  float gazeScatter = pow(max(0.0, dot(dirFromEye, uEyeGazeDir)), 2.6) * 0.55;
+  float totalEyeLight = eyeLight * (0.70 + gazeScatter);
 
   // Horizon lava underlight (stronger near lower Y)
   float horizonGlow = clamp(1.0 - vWorldPosition.y / 95.0, 0.0, 1.0) * uLavaIntensity;
 
   // Dark obsidian smoke base with glowing crimson/amber cloud rims
   vec3 smokeBase = vec3(0.015, 0.008, 0.012);
-  vec3 eyeScatter = vec3(0.92, 0.32, 0.03) * eyeLight * (0.5 + 0.5 * n1);
+  vec3 eyeScatter = vec3(0.96, 0.38, 0.04) * totalEyeLight * (0.45 + 0.55 * n1);
   vec3 lavaScatter = vec3(0.42, 0.06, 0.01) * horizonGlow * max(0.0, n1 + 0.2);
 
   vec3 finalColor = smokeBase + eyeScatter + lavaScatter;

@@ -3,8 +3,11 @@ import * as THREE from 'three';
 import { BaradDurFortress } from '../../src/models/barad-dur-mesh.js';
 import { MordorTerrain } from '../../src/models/mordor-terrain.js';
 import { CinematicCameraController } from '../../src/scene/camera-controller.js';
+import { CinematicLighting } from '../../src/scene/lighting.js';
+import { AtmosphericRays } from '../../src/models/atmospheric-rays.js';
 import { EyeVertexShader, EyeFragmentShader } from '../../src/shaders/eye-shader.js';
 import { ParticleVertexShader, ParticleFragmentShader } from '../../src/shaders/particles-shader.js';
+import { SmokeVertexShader, SmokeFragmentShader } from '../../src/shaders/smoke-shader.js';
 import { CinematicPostShader } from '../../src/shaders/postprocessing-shader.js';
 
 describe('3D Barad-dûr Fortress Architecture', () => {
@@ -92,4 +95,53 @@ describe('Custom Shaders Validation', () => {
     expect(CinematicPostShader.fragmentShader).toContain('uVignetteIntensity');
     expect(CinematicPostShader.fragmentShader).toContain('uGrainIntensity');
   });
+
+  it('smoke shader defines eye gaze direction and forward scatter uniforms', () => {
+    expect(SmokeFragmentShader).toContain('uniform vec3 uEyeGazeDir;');
+    expect(SmokeFragmentShader).toContain('uniform float uAlertPulse;');
+    expect(SmokeFragmentShader).toContain('gazeScatter');
+  });
 });
+
+describe('Cinematic Lighting Rig & Dynamic Gaze Illumination', () => {
+  it('initializes core eye light, crimson mantle light, and directional gaze spot light', () => {
+    const scene = new THREE.Scene();
+    const lighting = new CinematicLighting(scene);
+
+    expect(lighting.eyeLight).toBeInstanceOf(THREE.PointLight);
+    expect(lighting.eyeMantleLight).toBeInstanceOf(THREE.PointLight);
+    expect(lighting.eyeGazeSpot).toBeInstanceOf(THREE.SpotLight);
+    expect(lighting.eyeGazeTarget).toBeInstanceOf(THREE.Object3D);
+  });
+
+  it('modulates eye light intensity and tracks gaze direction target during update', () => {
+    const scene = new THREE.Scene();
+    const lighting = new CinematicLighting(scene);
+
+    lighting.update(2.0, 1.2, 0.5, { x: 0.6, y: -0.3 }, 1.35);
+
+    expect(lighting.eyeLight.intensity).toBeGreaterThan(400);
+    expect(lighting.eyeMantleLight.intensity).toBeGreaterThan(200);
+    expect(lighting.eyeGazeTarget.position.x).toBeGreaterThan(50);
+    expect(lighting.eyeGazeSpot.intensity).toBeGreaterThan(300);
+  });
+});
+
+describe('Atmospheric Rays & Volumetric Scattering', () => {
+  it('constructs conical scattering mesh projecting from summit', () => {
+    const rays = new AtmosphericRays();
+    expect(rays.group).toBeInstanceOf(THREE.Group);
+    expect(rays.mesh).toBeInstanceOf(THREE.Mesh);
+    expect(rays.material).toBeInstanceOf(THREE.ShaderMaterial);
+  });
+
+  it('updates uniforms and swivels beam with gaze offset without throwing', () => {
+    const rays = new AtmosphericRays();
+    rays.update(3.0, 1.1, 0.2, 0.4, { x: 0.5, y: 0.2 });
+
+    expect(rays.material.uniforms.uTime.value).toBe(3.0);
+    expect(rays.material.uniforms.uEyeIntensity.value).toBe(1.1);
+    expect(rays.mesh.rotation.y).not.toBe(0);
+  });
+});
+

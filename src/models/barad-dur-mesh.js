@@ -84,8 +84,12 @@ export class BaradDurFortress {
    */
   applyVolcanicRockShader(material, detailScale = 1.0, rimStrength = 1.0) {
     material.onBeforeCompile = (shader) => {
+      material.userData.shader = shader;
       shader.uniforms.uDetailScale = { value: detailScale };
       shader.uniforms.uRimStrength = { value: rimStrength };
+      shader.uniforms.uEyeIntensity = { value: 1.0 };
+      shader.uniforms.uEyeFlare = { value: 0.0 };
+      shader.uniforms.uEyeGazeDir = { value: new THREE.Vector3(0, -0.1, 1) };
 
       shader.vertexShader = shader.vertexShader.replace(
         '#include <common>',
@@ -104,6 +108,9 @@ export class BaradDurFortress {
          varying vec3 vWorldPos;
          uniform float uDetailScale;
          uniform float uRimStrength;
+         uniform float uEyeIntensity;
+         uniform float uEyeFlare;
+         uniform vec3 uEyeGazeDir;
 
          float hash31(vec3 p) {
            p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -152,8 +159,22 @@ export class BaradDurFortress {
          float eyeDist = length(toEye);
          vec3 eyeDir = toEye / max(0.001, eyeDist);
          float eyeFacing = max(0.0, dot(normal, eyeDir));
-         float eyeProximity = pow(clamp(1.0 - eyeDist / 85.0, 0.0, 1.0), 2.0)
-                            * (0.28 * edgeFactor + 0.72 * pow(eyeFacing, 1.4));
+
+         // Dual-tier thermal radiance:
+         // A. Hot incandescent core radiance on the summit horns & crown platform (dist < 75)
+         float eyeProximityCore = pow(clamp(1.0 - eyeDist / 75.0, 0.0, 1.0), 1.8)
+                                * (0.35 * edgeFactor + 0.65 * pow(eyeFacing, 1.4));
+         // B. Cascading crimson-amber glow reaching down the upper keep buttresses (dist < 135)
+         float eyeProximityBroad = pow(clamp(1.0 - eyeDist / 135.0, 0.0, 1.0), 1.5)
+                                 * (0.50 * edgeFactor + 0.50 * pow(eyeFacing, 1.1));
+
+         // Dynamic gaze directional bias: surfaces facing toward the gaze direction catch extra radiance
+         float gazeAlignment = max(0.0, dot(normal, normalize(uEyeGazeDir + vec3(0.0, 0.2, 0.0))));
+         float gazeRadiance = eyeProximityBroad * gazeAlignment * 0.35;
+
+         float dynIntensity = uEyeIntensity + uEyeFlare * 1.5;
+         vec3 eyeCoreCol = vec3(0.38, 0.14, 0.018) * eyeProximityCore * dynIntensity;
+         vec3 eyeBroadCol = vec3(0.18, 0.045, 0.006) * (eyeProximityBroad + gazeRadiance) * dynIntensity;
 
          // 4. Lower volcanic canyon bounce from Gorgoroth (Y < 48)
          float lavaBounce = pow(clamp(1.0 - vWorldPos.y / 48.0, 0.0, 1.0), 1.6)
@@ -163,7 +184,7 @@ export class BaradDurFortress {
          gl_FragColor.rgb += vec3(0.024, 0.030, 0.042) * coldKey * ridgeMask * uRimStrength;
          gl_FragColor.rgb += vec3(0.038, 0.012, 0.005) * warmFill * ridgeMask * uRimStrength;
          gl_FragColor.rgb += vec3(0.016, 0.020, 0.026) * upwardLedge * ridgeMask;
-         gl_FragColor.rgb += vec3(0.280, 0.085, 0.010) * eyeProximity * ridgeMask;
+         gl_FragColor.rgb += (eyeCoreCol + eyeBroadCol) * ridgeMask;
          gl_FragColor.rgb += vec3(0.048, 0.010, 0.002) * lavaBounce * ridgeMask;
          #include <dithering_fragment>`
       );
@@ -646,11 +667,23 @@ export class BaradDurFortress {
     });
   }
 
-  update(time, eyeIntensity) {
+  update(time, eyeIntensity, flareBurst = 0, gazeDir = null) {
     const pulse = 1.65 + Math.sin(time * 1.9) * 0.30;
     this.materials.lavaFissure.emissiveIntensity = pulse * Math.max(0.75, eyeIntensity);
 
     const flicker = 1.85 + (Math.sin(time * 3.7) + Math.cos(time * 5.9)) * 0.22;
     this.materials.embrasure.emissiveIntensity = flicker * Math.max(0.75, eyeIntensity);
+
+    // Update dynamic Eye radiance on fortress volcanic stone & iron materials
+    const mats = [this.materials.basalt, this.materials.ironBasalt, this.materials.summitHorn];
+    mats.forEach((mat) => {
+      if (mat?.userData?.shader?.uniforms) {
+        mat.userData.shader.uniforms.uEyeIntensity.value = eyeIntensity;
+        mat.userData.shader.uniforms.uEyeFlare.value = flareBurst;
+        if (gazeDir) {
+          mat.userData.shader.uniforms.uEyeGazeDir.value.copy(gazeDir);
+        }
+      }
+    });
   }
 }
