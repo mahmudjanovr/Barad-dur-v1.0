@@ -38,6 +38,7 @@ uniform vec2 uPupilOffset;
 uniform float uPupilDilation;
 uniform float uIntensity;
 uniform float uFlareBurst;
+uniform float uAlertPulse;
 
 #define PI 3.14159265359
 
@@ -120,9 +121,20 @@ void main() {
   vec2 p = (vUv - 0.5) * 2.0;
   p.x *= 1.68;
 
-  // Interactive gaze tracking offset
-  vec2 gaze = uPupilOffset * vec2(0.18, 0.10);
+  // 3D Spherical Gaze Tracking & Tangent Surface Projection
+  // uPupilOffset range is normalized [-1.0, 1.0] across Mordor surveillance sectors
+  vec2 gaze = uPupilOffset * vec2(0.34, 0.15);
   vec2 pEye = p - gaze;
+
+  // 3D Spherical Curvature (Meridian Arching):
+  // As the eye turns horizontally on the convex surface, the vertical feline slit curves into an arc
+  float sphereCurve = (pEye.y * pEye.y) * (gaze.x * 0.26);
+  vec2 pCurved = vec2(pEye.x + sphereCurve, pEye.y);
+
+  // Perspective Foreshortening:
+  // When looking sideways, the pupil slit and iris narrow in apparent width according to view angle
+  float gazeYaw = clamp(gaze.x / 0.38, -1.0, 1.0);
+  float horizForeshorten = sqrt(max(0.40, 1.0 - gazeYaw * gazeYaw * 0.42));
 
   // 2. Multi-Directional Convective Domain Warping
   float tSlow = uTime * 0.45;
@@ -167,9 +179,9 @@ void main() {
   flameMask = clamp(flameMask, 0.0, 1.0);
 
   // 4. 3D Magnetic Vortex Iris with Etched Radial Plasma Filaments
-  vec2 irisCoord = vec2(pEye.x * 1.10, pEye.y * 1.62);
+  vec2 irisCoord = vec2(pCurved.x / horizForeshorten * 1.10, pCurved.y * 1.62);
   float rIris = length(irisCoord);
-  float thetaIris = atan(pEye.y * 1.45, pEye.x);
+  float thetaIris = atan(pCurved.y * 1.45, pCurved.x);
 
   // Inward vortex spiral: plasma filaments twist into the slit pupil like magnetic field lines
   float vortexTwist = (0.65 / max(0.25, rIris)) * 0.14 + sin(rIris * 5.0 - tSlow * 1.1) * 0.22;
@@ -181,21 +193,21 @@ void main() {
   float irisFilaments = clamp(filament1 * 0.52 + filament2 * 0.32 + filament3 * 0.16, 0.0, 1.0);
 
   // Solar prominence loops & branching dendritic fire veins
-  float fireVeins = ridgedFbm(vec2(pEye.x * 2.8 + tongueLeft * 0.25, pEye.y * 3.4 - tSlow * 1.4));
+  float fireVeins = ridgedFbm(vec2(pCurved.x * 2.8 + tongueLeft * 0.25, pCurved.y * 3.4 - tSlow * 1.4));
   fireVeins = pow(clamp(fireVeins, 0.0, 1.0), 2.2);
 
   // 5. Commanding, Pitch-Black Vertical Feline Slit Pupil with Needle Tips
   float pupilHalfH = 0.58;
-  float yNormPupil = pEye.y / pupilHalfH;
+  float yNormPupil = pCurved.y / pupilHalfH;
   float inPupilRange = step(abs(yNormPupil), 1.0);
 
-  // Tapered parabolic needle tips
+  // Tapered parabolic needle tips with 3D perspective foreshortening
   float taper = pow(max(0.0, 1.0 - yNormPupil * yNormPupil), 0.76);
-  float slitHalfWidth = (0.056 * uPupilDilation + 0.009) * taper;
+  float slitHalfWidth = (0.054 * uPupilDilation + 0.008) * taper * horizForeshorten;
 
   // Living subtle edge vibration
-  float edgeJitter = snoise(vec2(pEye.y * 12.0, uTime * 1.1)) * 0.0035 * taper;
-  float pupilSignedDist = abs(pEye.x + edgeJitter) - slitHalfWidth;
+  float edgeJitter = snoise(vec2(pCurved.y * 12.0, uTime * 1.1)) * 0.0035 * taper;
+  float pupilSignedDist = abs(pCurved.x + edgeJitter) - slitHalfWidth;
 
   // Razor-sharp pupil mask: strictly 0.0 inside pupil (void black), 1.0 outside
   float pupilMask = mix(1.0, smoothstep(-0.003, 0.006, pupilSignedDist), inPupilRange);
@@ -203,7 +215,8 @@ void main() {
   // 6. Controlled Fibrous Incandescent Filament Rim Hugging the Pupil Boundary
   float rimProximity = smoothstep(-0.001, 0.003, pupilSignedDist)
                      * (1.0 - smoothstep(0.005, 0.018, pupilSignedDist));
-  float incandescentRim = rimProximity * inPupilRange * (0.35 + 0.65 * irisFilaments);
+  float incandescentRim = rimProximity * inPupilRange * (0.35 + 0.65 * irisFilaments)
+                        * (1.0 + uAlertPulse * 0.55);
 
   // 7. Layered Color Palette
   vec3 colVoidCharcoal = vec3(0.012, 0.001, 0.002);
@@ -249,14 +262,16 @@ void main() {
   color = mix(color, colIncandescent, clamp(incandescentRim * 0.90, 0.0, 1.0));
 
   // 8. ABSOLUTE CRITICAL: Pitch-Black Pupil Occlusion (multiplies by 0.0 inside pupil)
-  color *= pupilMask;
+  // Ensure pupil blackness is framed by the fiery mantle and never clips into empty space
+  float eyeMantleBound = smoothstep(0.02, 0.16, flameMask);
+  color *= mix(1.0, pupilMask, eyeMantleBound);
 
   // 9. Emissive Radiance & Organic Alpha
-  float flareBoost = 1.0 + uFlareBurst * 1.25;
+  float flareBoost = 1.0 + (uFlareBurst + uAlertPulse * 0.35) * 1.25;
   vec3 finalColor = color * uIntensity * flareBoost;
 
   float flameAlpha = smoothstep(0.03, 0.25, flameMask) * smoothstep(0.03, 0.20, thermalField);
-  float pupilOpaque = (1.0 - pupilMask) * inPupilRange;
+  float pupilOpaque = (1.0 - pupilMask) * inPupilRange * eyeMantleBound;
   float alpha = clamp(max(flameAlpha, pupilOpaque), 0.0, 1.0);
 
   gl_FragColor = vec4(finalColor, alpha);
@@ -270,6 +285,7 @@ varying vec2 vUv;
 uniform float uTime;
 uniform float uIntensity;
 uniform float uFlareBurst;
+uniform float uAlertPulse;
 
 vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -324,7 +340,7 @@ void main() {
   vec3 col = mix(colCrimson, colOrange, clamp(plume * 0.70 + turb * 0.30, 0.0, 1.0));
   col += vec3(0.95, 0.35, 0.02) * coronalRays * 0.55;
 
-  float alpha = (plume * 0.35 + coronalRays * 0.20) * centerHole * uIntensity * (1.0 + uFlareBurst * 0.5);
+  float alpha = (plume * 0.35 + coronalRays * 0.20) * centerHole * uIntensity * (1.0 + (uFlareBurst + uAlertPulse * 0.25) * 0.5);
   gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
 }
 `;

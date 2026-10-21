@@ -81,4 +81,26 @@ test.describe('Barad-dûr & The Eye of Sauron 3D Cinematic Experience', () => {
     // In reduced motion mode, awakening sequence bypasses intro
     await expect(wrapper).toHaveClass(/is-awakened/);
   });
+
+  test('autonomous gaze controller is active and updating searching states', async ({ page }) => {
+    await page.goto('/');
+
+    const gazeState = await page.evaluate(() => {
+      const sm = window.__baradDurApp?.sceneManager;
+      const gc = sm?.gazeController;
+      if (!gc) return null;
+      return {
+        hasController: true,
+        state: gc.getState(),
+        dilation: gc.getPupilDilation(),
+        offset: { x: gc.getGazeOffset().x, y: gc.getGazeOffset().y }
+      };
+    });
+
+    expect(gazeState).not.toBeNull();
+    expect(gazeState.hasController).toBe(true);
+    expect(['SCANNING', 'INVESTIGATING', 'ALERT', 'FOCUSED', 'RELAXING']).toContain(gazeState.state);
+    expect(gazeState.dilation).toBeGreaterThan(0.6);
+    expect(gazeState.dilation).toBeLessThan(1.5);
+  });
 });

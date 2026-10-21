@@ -22,6 +22,7 @@ import {
   EyeFragmentShader,
   EyeCoronaFragmentShader,
 } from '../shaders/eye-shader.js';
+import { EyeGazeController } from './eye-gaze-controller.js';
 import { ParticleVertexShader, ParticleFragmentShader } from '../shaders/particles-shader.js';
 import { SmokeVertexShader, SmokeFragmentShader } from '../shaders/smoke-shader.js';
 import { CinematicPostShader } from '../shaders/postprocessing-shader.js';
@@ -50,6 +51,7 @@ export class SceneManager {
     this.terrain = null;
     this.lighting = null;
     this.cameraController = null;
+    this.gazeController = null;
 
     // Meshes with custom shaders
     this.eyeMesh = null;
@@ -83,6 +85,7 @@ export class SceneManager {
       this.reducedMotion = mq.matches;
       mq.addEventListener?.('change', (e) => {
         this.reducedMotion = e.matches;
+        this.gazeController?.setReducedMotion(this.reducedMotion);
       });
     }
   }
@@ -99,6 +102,7 @@ export class SceneManager {
     // 2. Perspective Camera (FOV 40 for balanced cinematic framing)
     this.camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 900);
     this.cameraController = new CinematicCameraController(this.camera);
+    this.gazeController = new EyeGazeController({ reducedMotion: this.reducedMotion });
 
     // 3. WebGLRenderer with linear pipeline (post-processing handles ACES tone mapping)
     this.renderer = new THREE.WebGLRenderer({
@@ -171,6 +175,7 @@ export class SceneManager {
         uTime: { value: 0 },
         uIntensity: { value: 1.0 },
         uFlareBurst: { value: 0.0 },
+        uAlertPulse: { value: 0.0 },
       },
       transparent: true,
       blending: THREE.AdditiveBlending,
@@ -203,6 +208,7 @@ export class SceneManager {
         uPupilDilation: { value: 1.0 },
         uIntensity: { value: 1.0 },
         uFlareBurst: { value: 0.0 },
+        uAlertPulse: { value: 0.0 },
       },
       transparent: true,
       blending: THREE.NormalBlending,
@@ -354,7 +360,12 @@ export class SceneManager {
       const nx = (e.clientX / window.innerWidth) * 2 - 1;
       const ny = -(e.clientY / window.innerHeight) * 2 + 1;
       this.pupilTarget.set(nx, ny);
+      this.gazeController?.onPointerMove(nx, ny);
     }, { passive: true });
+
+    document.addEventListener('mouseleave', () => {
+      this.gazeController?.onPointerLeave();
+    });
 
     window.addEventListener('click', () => {
       this.triggerFlareBurst();
@@ -485,8 +496,13 @@ export class SceneManager {
       }
     }
 
-    // 1. Smooth pupil tracking interpolation
-    this.pupilCurrent.lerp(this.pupilTarget, 0.08);
+    // 1. Update Autonomous Gaze & Pupil Dynamics
+    if (this.gazeController) {
+      this.gazeController.update(delta, elapsedTime);
+      this.pupilCurrent.copy(this.gazeController.getGazeOffset());
+    } else {
+      this.pupilCurrent.lerp(this.pupilTarget, 0.08);
+    }
 
     // 2. Flare burst decay
     if (this.flareBurst > 0.001) {
@@ -495,21 +511,28 @@ export class SceneManager {
       this.flareBurst = 0.0;
     }
 
-    // 3. Eye breathing modulation
+    // 3. Eye breathing modulation and secondary gaze intensity
     const breathPulse = Math.sin(elapsedTime * 1.8) * 0.06;
-    const currentIntensity = this.isAwakening ? this.eyeIntensity : (1.0 + breathPulse);
+    const gazeIntensity = this.gazeController ? this.gazeController.getGazeIntensity() : 1.0;
+    const currentIntensity = this.isAwakening ? this.eyeIntensity : (1.0 + breathPulse) * gazeIntensity;
 
     // 4. Update Eye & Corona Shader Uniforms
+    const alertPulse = this.gazeController ? this.gazeController.getAlertPulse() : 0.0;
+    const dilation = this.gazeController ? this.gazeController.getPupilDilation() : 1.0;
+
     if (this.eyeMaterial) {
       this.eyeMaterial.uniforms.uTime.value = elapsedTime;
       this.eyeMaterial.uniforms.uPupilOffset.value.copy(this.pupilCurrent);
+      this.eyeMaterial.uniforms.uPupilDilation.value = dilation;
       this.eyeMaterial.uniforms.uIntensity.value = currentIntensity;
       this.eyeMaterial.uniforms.uFlareBurst.value = this.flareBurst;
+      this.eyeMaterial.uniforms.uAlertPulse.value = alertPulse;
     }
     if (this.eyeCoronaMaterial) {
       this.eyeCoronaMaterial.uniforms.uTime.value = elapsedTime;
       this.eyeCoronaMaterial.uniforms.uIntensity.value = currentIntensity;
       this.eyeCoronaMaterial.uniforms.uFlareBurst.value = this.flareBurst;
+      this.eyeCoronaMaterial.uniforms.uAlertPulse.value = alertPulse;
     }
 
     // 5. Update GPU Particles
@@ -554,6 +577,7 @@ export class SceneManager {
 
   destroy() {
     this.stop();
+    this.gazeController?.resetToNeutral();
     this.lighting?.destroy();
     this.renderer?.dispose();
     if (this.renderer?.domElement?.parentElement) {

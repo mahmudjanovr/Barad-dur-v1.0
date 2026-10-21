@@ -75,6 +75,7 @@ describe('Custom Shaders Validation', () => {
     expect(EyeFragmentShader).toContain('uniform vec2 uPupilOffset;');
     expect(EyeFragmentShader).toContain('uniform float uPupilDilation;');
     expect(EyeFragmentShader).toContain('uniform float uIntensity;');
+    expect(EyeFragmentShader).toContain('uniform float uAlertPulse;');
     expect(EyeFragmentShader).toContain('fireNoise');
     expect(EyeFragmentShader).toContain('fbm');
   });
