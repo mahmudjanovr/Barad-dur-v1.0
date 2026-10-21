@@ -114,6 +114,9 @@ test.describe('Barad-dûr & The Eye of Sauron 3D Cinematic Experience', () => {
         hasMantle: !!sm?.lighting?.eyeMantleLight,
         spotIntensity: sm?.lighting?.eyeGazeSpot?.intensity,
         hasRays: !!sm?.atmosphericRays?.mesh,
+        rayVertices: sm?.atmosphericRays?.geometry?.attributes?.position?.count,
+        beamOpacity: sm?.atmosphericRays?.material?.uniforms?.uBeamOpacity?.value,
+        hasStateMultiplier: sm?.atmosphericRays?.material?.uniforms?.uStateMultiplier !== undefined,
       };
     });
 
@@ -121,5 +124,8 @@ test.describe('Barad-dûr & The Eye of Sauron 3D Cinematic Experience', () => {
     expect(lightingState.hasMantle).toBe(true);
     expect(lightingState.hasRays).toBe(true);
     expect(lightingState.spotIntensity).toBeGreaterThan(0);
+    expect(lightingState.rayVertices).toBe(24); // 6 cross-quad fan planes
+    expect(lightingState.beamOpacity).toBeLessThanOrEqual(0.065); // Subtle restrained opacity
+    expect(lightingState.hasStateMultiplier).toBe(true);
   });
 });

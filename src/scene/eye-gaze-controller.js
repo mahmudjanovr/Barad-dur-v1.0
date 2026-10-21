@@ -452,6 +452,28 @@ export class EyeGazeController {
     }
   }
 
+  getSearchlightMultiplier() {
+    // Dynamic multiplier connecting subtle searchlight beam to behavioral state
+    switch (this.state) {
+      case GazeState.ALERT:
+        return 1.55 + this.alertPulse * 0.45;
+      case GazeState.INVESTIGATING:
+        return 1.25;
+      case GazeState.FOCUSED:
+        return 1.35;
+      case GazeState.RELAXING:
+        return 1.08;
+      case GazeState.SCANNING:
+      default:
+        return 1.0;
+    }
+  }
+
+  getSearchlightBeamWidthScale() {
+    // Subtly narrow the beam cone during focused stare
+    return this.state === GazeState.FOCUSED ? 0.82 : 1.0;
+  }
+
   getState() {
     return this.state;
   }

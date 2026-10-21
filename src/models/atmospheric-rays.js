@@ -1,18 +1,20 @@
 /**
- * Restrained Volumetric Atmospheric Light Rays & Radiant Scattering
+ * Subtle Cinematic Searchlight Beam & Atmospheric Rays
  *
- * Simulates subtle, living rays of supernatural light projecting from the Eye
- * through the smoky ash of Mordor:
- * - Multi-planar cross-quad fan geometry with seamless edge falloff (no geometric bubble rims)
- * - Procedural drifting ray streamers and atmospheric dust motes
- * - Hot golden-orange core fading into smoldering crimson
- * - Swivels smoothly with the Eye's gaze direction
- * - High-efficiency GLSL implementation suitable for integrated GPUs (no raymarching)
+ * Implements a faint, restrained directional searchlight projecting from the Eye of Sauron
+ * that sweeps across Mordor in unison with its autonomous gaze:
+ * - Multi-planar cross-quad fan geometry (6 planes at 30° intervals) with zero geometric bubble outlines
+ * - Feathered cosine cross-sectional falloff that guarantees seamless edge dissipation
+ * - Muted amber-orange core with faint smoldering crimson edges
+ * - Restrained opacity (0.025 - 0.065) tuned for ACES filmic tone mapping
+ * - Particulate smoke streamers and drifting dust motes
+ * - Dynamic state-driven intensity and narrow focus response
+ * - Integrated GPU friendly with zero runtime memory allocations
  */
 
 import * as THREE from 'three';
 
-const RaysVertexShader = `
+const SearchlightVertexShader = `
 varying vec2 vUv;
 varying vec3 vWorldPos;
 
@@ -24,7 +26,7 @@ void main() {
 }
 `;
 
-const RaysFragmentShader = `
+const SearchlightFragmentShader = `
 precision highp float;
 
 varying vec2 vUv;
@@ -34,6 +36,8 @@ uniform float uTime;
 uniform float uEyeIntensity;
 uniform float uFlareBurst;
 uniform float uAlertPulse;
+uniform float uBeamOpacity;
+uniform float uStateMultiplier;
 
 vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -64,59 +68,73 @@ float snoise(vec2 v) {
 }
 
 void main() {
-  // 1. Horizontal cross-sectional softness: strictly 0.0 at lateral edges (no hard boundary)
-  float horizFade = sin(vUv.x * 3.14159265);
-  horizFade = pow(max(0.0, horizFade), 2.2);
+  // 1. Cross-sectional feathering: cosine curve strictly 0.0 at lateral edges
+  float xRel = abs(vUv.x - 0.5) * 2.0; // 0.0 at center, 1.0 at outer edge
+  float horizFade = pow(max(0.0, cos(xRel * 1.5707963)), 2.2);
 
-  // 2. Lengthwise distance attenuation: fades smoothly at apex and dissolves at distance
-  float lengthFade = pow(clamp(1.0 - vUv.y, 0.0, 1.0), 1.6) * smoothstep(0.01, 0.12, vUv.y);
+  // 2. Lengthwise distance attenuation (soft apex opening, smooth far decay)
+  float zProgress = vUv.y; // 0.0 at Eye summit -> 1.0 at distance
+  float apexFade = smoothstep(0.015, 0.09, zProgress);
+  float lengthFade = pow(clamp(1.0 - zProgress * 0.92, 0.0, 1.0), 1.6);
+  float distWeight = apexFade * lengthFade;
 
-  // 3. Fine drifting ray streamers & shaft modulation
-  float shaft1 = pow(max(0.0, sin(vUv.x * 16.0 + snoise(vec2(vUv.x * 2.8, uTime * 0.30)) * 1.6)), 3.8);
-  float shaft2 = pow(max(0.0, cos(vUv.x * 26.0 - snoise(vec2(vUv.x * 3.8, uTime * 0.45)) * 1.4)), 4.5);
+  // 3. Fine drifting particulate streamers & dust motes in the smoke
+  float shaft1 = pow(max(0.0, sin(vUv.x * 14.0 + snoise(vec2(vUv.x * 2.4, uTime * 0.22)) * 1.4)), 3.5);
+  float shaft2 = pow(max(0.0, cos(vUv.x * 22.0 - snoise(vec2(vUv.x * 3.4, uTime * 0.34)) * 1.2)), 4.0);
   float shafts = shaft1 * 0.65 + shaft2 * 0.35;
 
-  // 4. Particulate dust motes drifting through beam
-  float motes = snoise(vec2(vUv.x * 8.0, vUv.y * 12.0 - uTime * 0.5));
-  float moteFactor = 0.85 + 0.25 * motes;
+  float motes = snoise(vec2(vUv.x * 8.0, vUv.y * 14.0 - uTime * 0.45));
+  float particulate = 0.80 + 0.20 * shafts + 0.10 * motes;
 
-  // 5. Thermal Color Palette: Solar Gold -> Amber Fire -> Deep Blood Crimson
-  vec3 colGold    = vec3(1.00, 0.78, 0.22);
-  vec3 colAmber   = vec3(0.96, 0.38, 0.03);
-  vec3 colCrimson = vec3(0.58, 0.07, 0.01);
+  // 4. Muted Cinematic Palette: Amber-orange core with faint smoldering crimson edges
+  vec3 colCore    = vec3(0.92, 0.52, 0.14); // Muted warm amber-orange
+  vec3 colMid     = vec3(0.84, 0.34, 0.04); // Rich volcanic amber
+  vec3 colEdge    = vec3(0.50, 0.07, 0.01); // Faint smoldering crimson
 
-  vec3 rayCol = mix(colGold, colAmber, smoothstep(0.04, 0.42, vUv.y));
-  rayCol = mix(rayCol, colCrimson, smoothstep(0.42, 0.95, vUv.y));
+  vec3 beamCol = mix(colCore, colMid, smoothstep(0.08, 0.50, zProgress));
+  // Shift toward faint crimson near the outer lateral edges
+  beamCol = mix(beamCol, colEdge, pow(xRel, 1.6) * 0.65);
 
-  // 6. Restrained Alpha (Ethereal glow that never obscures the architecture)
-  float baseAlpha = horizFade * lengthFade * (shafts * 0.65 + 0.35) * moteFactor;
-  float intensityBoost = uEyeIntensity * (1.0 + uFlareBurst * 1.4 + uAlertPulse * 0.60);
-  float alpha = clamp(baseAlpha * 0.11 * intensityBoost, 0.0, 1.0);
+  // 5. Restrained, Subdued Alpha (Tuned for 0.025 - 0.065 target)
+  float effectiveIntensity = uEyeIntensity * uStateMultiplier;
+  float flareFactor = 1.0 + uFlareBurst * 0.75 + uAlertPulse * 0.40;
+  float alpha = horizFade * distWeight * particulate * uBeamOpacity * effectiveIntensity * flareFactor;
 
-  gl_FragColor = vec4(rayCol * (1.0 + uFlareBurst * 0.45), alpha);
+  // Clamped strictly to subtle bounds (never an overpowering laser)
+  alpha = clamp(alpha, 0.0, 0.065);
+
+  gl_FragColor = vec4(beamCol * alpha * (1.0 + uFlareBurst * 0.35), alpha);
 }
 `;
 
 export class AtmosphericRays {
-  constructor() {
+  constructor(options = {}) {
     this.group = new THREE.Group();
-    this.group.name = 'AtmosphericRays';
-    this.group.position.set(0, 177, 6.2);
+    this.group.name = 'AtmosphericSearchlight';
+    this.group.position.set(0, 177, 7.2);
 
     this.mesh = null;
     this.material = null;
     this.geometry = null;
 
+    // Smoothing state
+    this.currentYaw = 0;
+    this.currentPitch = 0.30;
+    this.currentWidthScale = 1.0;
+
+    // Configurable base opacity (starts around 0.048, within 0.025 - 0.065 target)
+    this.baseOpacity = options.baseOpacity || 0.048;
+
     this.init();
   }
 
   init() {
-    // Multi-planar cross-quad fan (4 intersecting quads rotated at 0, 45, 90, 135 deg)
-    // Avoids circular shell outlines and creates soft, natural volumetric shafts
-    const planeCount = 4;
-    const length = 145.0;
-    const topWidth = 6.0;
-    const bottomWidth = 58.0;
+    // Multi-planar cross-quad fan: 6 intersecting quads rotated at 30° intervals
+    // Creates a smooth, rounded volumetric beam from all camera vantage points
+    const planeCount = 6;
+    const length = 195.0;
+    const topWidth = 3.8;
+    const bottomWidth = 44.0;
 
     const positions = [];
     const uvs = [];
@@ -128,9 +146,6 @@ export class AtmosphericRays {
       const sinA = Math.sin(angle);
 
       const baseIdx = p * 4;
-
-      // 4 vertices per tapered quad:
-      // v0: top-left, v1: top-right, v2: bottom-left, v3: bottom-right
       const halfTop = topWidth * 0.5;
       const halfBottom = bottomWidth * 0.5;
 
@@ -160,39 +175,72 @@ export class AtmosphericRays {
     this.geometry.computeVertexNormals();
 
     this.material = new THREE.ShaderMaterial({
-      vertexShader: RaysVertexShader,
-      fragmentShader: RaysFragmentShader,
+      vertexShader: SearchlightVertexShader,
+      fragmentShader: SearchlightFragmentShader,
       uniforms: {
         uTime: { value: 0 },
         uEyeIntensity: { value: 1.0 },
         uFlareBurst: { value: 0.0 },
         uAlertPulse: { value: 0.0 },
+        uBeamOpacity: { value: this.baseOpacity },
+        uStateMultiplier: { value: 1.0 },
       },
       transparent: true,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneFactor,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
 
     this.mesh = new THREE.Mesh(this.geometry, this.material);
-    // Tilt slightly downward toward fortress keep & plains
-    this.mesh.rotation.x = 0.10;
+    // Initial tilt slightly downward toward fortress keep & valley
+    this.mesh.rotation.x = this.currentPitch;
     this.group.add(this.mesh);
   }
 
-  update(time, eyeIntensity, flareBurst = 0, alertPulse = 0, gazeOffset = null) {
+  update(
+    time,
+    eyeIntensity,
+    flareBurst = 0,
+    alertPulse = 0,
+    gazeOffset = null,
+    stateMultiplier = 1.0,
+    beamWidthScale = 1.0,
+    reducedMotion = false
+  ) {
     if (this.material) {
       this.material.uniforms.uTime.value = time;
       this.material.uniforms.uEyeIntensity.value = eyeIntensity;
       this.material.uniforms.uFlareBurst.value = flareBurst;
       this.material.uniforms.uAlertPulse.value = alertPulse;
+      this.material.uniforms.uStateMultiplier.value = stateMultiplier;
     }
 
-    // Subtle swivel tracking the gaze (max ±8 degrees lateral, ±6 degrees pitch)
-    if (this.mesh && gazeOffset) {
-      this.mesh.rotation.y = THREE.MathUtils.lerp(this.mesh.rotation.y, gazeOffset.x * 0.16, 0.08);
-      this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0.10 - gazeOffset.y * 0.12, 0.08);
+    if (!this.mesh) return;
+
+    if (reducedMotion) {
+      this.mesh.rotation.y = 0;
+      this.mesh.rotation.x = 0.30;
+      this.mesh.scale.set(1.0, 1.0, 1.0);
+      return;
     }
+
+    // Directional beam swivel tracking the Eye's gaze:
+    // Yaw follows lateral scan (X: -0.92 .. +0.92)
+    // Pitch tilts slightly up when looking at sky, down when scanning terrain
+    const targetYaw = (gazeOffset ? gazeOffset.x : 0) * 0.42;
+    const targetPitch = 0.30 - (gazeOffset ? gazeOffset.y : 0) * 0.22;
+
+    this.currentYaw = THREE.MathUtils.lerp(this.currentYaw, targetYaw, 0.08);
+    this.currentPitch = THREE.MathUtils.lerp(this.currentPitch, targetPitch, 0.08);
+
+    this.mesh.rotation.y = this.currentYaw;
+    this.mesh.rotation.x = this.currentPitch;
+
+    // Subtly narrow the beam when in FOCUSED state
+    this.currentWidthScale = THREE.MathUtils.lerp(this.currentWidthScale, beamWidthScale, 0.08);
+    this.mesh.scale.set(this.currentWidthScale, this.currentWidthScale, 1.0);
   }
 
   destroy() {
@@ -203,3 +251,6 @@ export class AtmosphericRays {
     }
   }
 }
+
+// Export alias for semantic clarity
+export const CinematicSearchlight = AtmosphericRays;

@@ -127,21 +127,34 @@ describe('Cinematic Lighting Rig & Dynamic Gaze Illumination', () => {
   });
 });
 
-describe('Atmospheric Rays & Volumetric Scattering', () => {
-  it('constructs conical scattering mesh projecting from summit', () => {
+describe('Atmospheric Rays & Volumetric Searchlight', () => {
+  it('constructs multi-planar cross-quad fan geometry projecting from summit', () => {
     const rays = new AtmosphericRays();
     expect(rays.group).toBeInstanceOf(THREE.Group);
     expect(rays.mesh).toBeInstanceOf(THREE.Mesh);
     expect(rays.material).toBeInstanceOf(THREE.ShaderMaterial);
+    // 6 planes * 4 vertices = 24 vertices
+    expect(rays.geometry.attributes.position.count).toBe(24);
   });
 
   it('updates uniforms and swivels beam with gaze offset without throwing', () => {
     const rays = new AtmosphericRays();
-    rays.update(3.0, 1.1, 0.2, 0.4, { x: 0.5, y: 0.2 });
+    rays.update(3.0, 1.1, 0.2, 0.4, { x: 0.5, y: 0.2 }, 1.25, 0.82, false);
 
     expect(rays.material.uniforms.uTime.value).toBe(3.0);
     expect(rays.material.uniforms.uEyeIntensity.value).toBe(1.1);
+    expect(rays.material.uniforms.uStateMultiplier.value).toBe(1.25);
     expect(rays.mesh.rotation.y).not.toBe(0);
+    expect(rays.mesh.scale.x).toBeLessThan(1.0);
+  });
+
+  it('centers beam and resets scale in reduced motion mode', () => {
+    const rays = new AtmosphericRays();
+    rays.update(3.0, 1.0, 0, 0, { x: 0.8, y: -0.5 }, 1.0, 0.82, true);
+
+    expect(rays.mesh.rotation.y).toBe(0);
+    expect(rays.mesh.rotation.x).toBeCloseTo(0.30, 2);
+    expect(rays.mesh.scale.x).toBe(1.0);
   });
 });
 

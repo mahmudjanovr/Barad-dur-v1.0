@@ -561,14 +561,20 @@ export class SceneManager {
       this.terrain.update(elapsedTime, currentIntensity);
     }
 
-    // 7. Update Volumetric Atmospheric Light Rays
+    // 7. Update Volumetric Atmospheric Light Rays & Searchlight Beam
     if (this.atmosphericRays) {
+      const searchlightMultiplier = this.gazeController ? this.gazeController.getSearchlightMultiplier() : 1.0;
+      const beamWidthScale = this.gazeController ? this.gazeController.getSearchlightBeamWidthScale() : 1.0;
+
       this.atmosphericRays.update(
         elapsedTime,
         currentIntensity,
         this.flareBurst,
         alertPulse,
-        this.pupilCurrent
+        this.pupilCurrent,
+        searchlightMultiplier,
+        beamWidthScale,
+        this.reducedMotion
       );
     }
 

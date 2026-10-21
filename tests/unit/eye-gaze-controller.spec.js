@@ -122,4 +122,23 @@ describe('EyeGazeController — Procedural Searching & Pupil Dynamics', () => {
 
     expect(controller.getLightIntensityMultiplier()).toBeGreaterThanOrEqual(1.0);
   });
+
+  it('provides state-based searchlight multipliers and beam narrowing', () => {
+    controller.state = GazeState.SCANNING;
+    expect(controller.getSearchlightMultiplier()).toBe(1.0);
+    expect(controller.getSearchlightBeamWidthScale()).toBe(1.0);
+
+    controller.state = GazeState.INVESTIGATING;
+    expect(controller.getSearchlightMultiplier()).toBe(1.25);
+    expect(controller.getSearchlightBeamWidthScale()).toBe(1.0);
+
+    controller.state = GazeState.ALERT;
+    controller.alertPulse = 1.0;
+    expect(controller.getSearchlightMultiplier()).toBeCloseTo(2.0, 1);
+    expect(controller.getSearchlightBeamWidthScale()).toBe(1.0);
+
+    controller.state = GazeState.FOCUSED;
+    expect(controller.getSearchlightMultiplier()).toBe(1.35);
+    expect(controller.getSearchlightBeamWidthScale()).toBe(0.82);
+  });
 });
