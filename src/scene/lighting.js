@@ -57,7 +57,7 @@ export class CinematicLighting {
     this.eyeGazeTarget.position.set(0, 105, 190);
     this.scene.add(this.eyeGazeTarget);
 
-    this.eyeGazeSpot = new THREE.SpotLight('#ff6808', 340, 340, 0.72, 0.85, 1.2);
+    this.eyeGazeSpot = new THREE.SpotLight('#ff6808', 405, 340, 0.74, 0.86, 1.2);
     this.eyeGazeSpot.position.set(0, 177, 14);
     this.eyeGazeSpot.target = this.eyeGazeTarget;
     this.scene.add(this.eyeGazeSpot);
@@ -123,7 +123,7 @@ export class CinematicLighting {
       this.eyeGazeTarget.position.y = 110 + gy * 55;
       this.eyeGazeTarget.position.z = 195;
 
-      const totalSpot = 340 * eyeIntensity * flicker * gazeMultiplier + flareBurst * 360;
+      const totalSpot = 405 * eyeIntensity * flicker * gazeMultiplier + flareBurst * 428;
       this.eyeGazeSpot.intensity = Math.max(0, totalSpot);
     }
 

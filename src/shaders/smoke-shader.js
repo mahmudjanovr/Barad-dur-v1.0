@@ -79,7 +79,7 @@ void main() {
 
   // Directional forward scatter: clouds directly in the gaze axis catch a hot molten highlight
   vec3 dirFromEye = (distToEye > 0.01) ? normalize(vWorldPosition - uEyePosition) : vec3(0.0, 0.0, 1.0);
-  float gazeScatter = pow(max(0.0, dot(dirFromEye, uEyeGazeDir)), 2.6) * 0.55;
+  float gazeScatter = pow(max(0.0, dot(dirFromEye, uEyeGazeDir)), 2.6) * 0.66;
   float totalEyeLight = eyeLight * (0.70 + gazeScatter);
 
   // Horizon lava underlight (stronger near lower Y)

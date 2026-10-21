@@ -585,13 +585,14 @@ export class SceneManager {
 
     // 9. Update Lighting & Fortress Volcanic Stone Radiance
     const gazeMultiplier = this.gazeController ? this.gazeController.getLightIntensityMultiplier() : 1.0;
+    const searchlightMultiplier = this.gazeController ? this.gazeController.getSearchlightMultiplier() : 1.0;
     const gazeDir = this.gazeController ? this.gazeController.getGazeDirection3D() : null;
 
     if (this.lighting) {
       this.lighting.update(elapsedTime, currentIntensity, this.flareBurst, this.pupilCurrent, gazeMultiplier);
     }
     if (this.fortress) {
-      this.fortress.update(elapsedTime, currentIntensity, this.flareBurst, gazeDir);
+      this.fortress.update(elapsedTime, currentIntensity, this.flareBurst, gazeDir, searchlightMultiplier);
     }
 
     // 10. Update Camera Controller

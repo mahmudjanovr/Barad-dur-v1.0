@@ -87,21 +87,21 @@ void main() {
   float particulate = 0.80 + 0.20 * shafts + 0.10 * motes;
 
   // 4. Muted Cinematic Palette: Amber-orange core with faint smoldering crimson edges
-  vec3 colCore    = vec3(0.92, 0.52, 0.14); // Muted warm amber-orange
-  vec3 colMid     = vec3(0.84, 0.34, 0.04); // Rich volcanic amber
-  vec3 colEdge    = vec3(0.50, 0.07, 0.01); // Faint smoldering crimson
+  vec3 colCore    = vec3(0.96, 0.56, 0.16); // Luminous warm amber-orange
+  vec3 colMid     = vec3(0.88, 0.38, 0.05); // Rich volcanic amber
+  vec3 colEdge    = vec3(0.52, 0.08, 0.015); // Faint smoldering crimson
 
   vec3 beamCol = mix(colCore, colMid, smoothstep(0.08, 0.50, zProgress));
   // Shift toward faint crimson near the outer lateral edges
   beamCol = mix(beamCol, colEdge, pow(xRel, 1.6) * 0.65);
 
-  // 5. Restrained, Subdued Alpha (Tuned for 0.025 - 0.065 target)
+  // 5. Restrained, Subdued Alpha (Tuned for ~20% modest increase)
   float effectiveIntensity = uEyeIntensity * uStateMultiplier;
   float flareFactor = 1.0 + uFlareBurst * 0.75 + uAlertPulse * 0.40;
   float alpha = horizFade * distWeight * particulate * uBeamOpacity * effectiveIntensity * flareFactor;
 
-  // Clamped strictly to subtle bounds (never an overpowering laser)
-  alpha = clamp(alpha, 0.0, 0.065);
+  // Clamped to subtle bounds (never an overpowering laser or opaque cone)
+  alpha = clamp(alpha, 0.0, 0.078);
 
   gl_FragColor = vec4(beamCol * alpha * (1.0 + uFlareBurst * 0.35), alpha);
 }
@@ -122,8 +122,8 @@ export class AtmosphericRays {
     this.currentPitch = 0.30;
     this.currentWidthScale = 1.0;
 
-    // Configurable base opacity (starts around 0.048, within 0.025 - 0.065 target)
-    this.baseOpacity = options.baseOpacity || 0.048;
+    // Configurable base opacity (~20.8% increase from 0.048 baseline, strictly <= 0.065 target)
+    this.baseOpacity = options.baseOpacity || 0.058;
 
     this.init();
   }
