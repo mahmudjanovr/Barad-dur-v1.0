@@ -1,0 +1,229 @@
+/**
+ * Master Stylesheet — Barad-dûr & The Eye of Sauron 3D Cinematic Experience
+ */
+
+:root {
+  --color-void: #030104;
+  --color-border-subtle: rgba(160, 60, 40, 0.35);
+  --color-border-active: rgba(255, 120, 50, 0.7);
+  --color-gold: #ffd000;
+  --color-lava: #ff5500;
+  --color-text-main: #f0e2d3;
+  --color-text-muted: #9e857c;
+
+  --font-serif: 'Cinzel', 'EB Garamond', serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--color-void);
+  color: var(--color-text-main);
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+#scene-wrapper {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #030104;
+}
+
+#webgl-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+}
+
+#webgl-container canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+/* Cinematic film vignette overlay */
+.vignette-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.55), inset 0 0 40px rgba(10, 2, 4, 0.35);
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* Title Badge */
+.scene-title-badge {
+  position: absolute;
+  top: 1.5rem;
+  left: 2rem;
+  z-index: 30;
+  opacity: 0.65;
+  transition: opacity 0.3s ease;
+  pointer-events: auto;
+}
+
+.scene-title-badge:hover {
+  opacity: 1;
+}
+
+.scene-title-badge h1 {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ebdcd0;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 25px rgba(255, 80, 20, 0.4);
+}
+
+.scene-title-badge p {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* Minimal HUD Controls */
+.hud-controls {
+  position: absolute;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  z-index: 30;
+  opacity: 0.45;
+  transition: opacity 0.3s ease;
+}
+
+.hud-controls:hover,
+.hud-controls:focus-within {
+  opacity: 0.95;
+}
+
+.hud-btn, .hud-select {
+  background: rgba(18, 9, 14, 0.75);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-main);
+  padding: 0.5rem 0.85rem;
+  font-family: var(--font-serif);
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  backdrop-filter: blur(8px);
+  transition: all 0.2s ease;
+  outline: none;
+}
+
+.hud-btn:hover, .hud-select:hover {
+  background: rgba(38, 14, 18, 0.9);
+  border-color: var(--color-border-active);
+  color: #fff2e0;
+  box-shadow: 0 0 12px rgba(255, 80, 20, 0.3);
+}
+
+.hud-btn:focus-visible, .hud-select:focus-visible {
+  outline: 2px solid var(--color-lava);
+  outline-offset: 2px;
+}
+
+.hud-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.hud-select {
+  appearance: none;
+  padding-right: 1.6rem;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%23d8c2b5'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+}
+
+.hud-select option {
+  background: #14080e;
+  color: #ebdcd0;
+}
+
+/* Fallback card if WebGL is unavailable */
+.webgl-fallback-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(22, 10, 14, 0.95);
+  border: 1px solid var(--color-border-active);
+  padding: 2.5rem;
+  border-radius: 8px;
+  text-align: center;
+  max-width: 480px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+}
+
+.webgl-fallback-card h2 {
+  font-family: var(--font-serif);
+  color: var(--color-lava);
+  margin-bottom: 1rem;
+  font-size: 1.3rem;
+}
+
+.webgl-fallback-card p {
+  color: var(--color-text-muted);
+  line-height: 1.6;
+  font-size: 0.9rem;
+}
+
+/* Accessibility: prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 768px) {
+  .scene-title-badge {
+    top: 1rem;
+    left: 1rem;
+  }
+
+  .scene-title-badge h1 {
+    font-size: 1rem;
+  }
+
+  .hud-controls {
+    bottom: 1rem;
+    right: 1rem;
+    gap: 0.4rem;
+  }
+
+  .hud-btn .btn-label {
+    display: none;
+  }
+
+  .hud-btn {
+    padding: 0.5rem;
+  }
+}

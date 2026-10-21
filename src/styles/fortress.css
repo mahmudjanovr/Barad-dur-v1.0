@@ -1,0 +1,153 @@
+/**
+ * Barad-dûr fortress architecture and volcanic fissure styling
+ */
+
+.tower-basalt-back {
+  fill: #090407;
+  stroke: #050204;
+  stroke-width: 1;
+}
+
+.tower-basalt-mid {
+  fill: #140b11;
+  stroke: #0c060a;
+  stroke-width: 1.2;
+}
+
+.tower-basalt-front {
+  fill: #1e111a;
+  stroke: #120910;
+  stroke-width: 1.4;
+}
+
+.tower-buttress {
+  fill: #271622;
+  stroke: #180c15;
+  stroke-width: 1.2;
+}
+
+/* Metallic edge highlights reflecting the Eye's summit fire */
+.tower-edge-highlight {
+  fill: none;
+  stroke: rgba(255, 120, 40, 0.45);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(255, 90, 20, 0.5));
+}
+
+.tower-edge-highlight-subtle {
+  fill: none;
+  stroke: rgba(220, 70, 25, 0.28);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.summit-horn-left,
+.summit-horn-right {
+  fill: #1a0e16;
+  stroke: #0d060b;
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0 8px rgba(180, 40, 10, 0.35));
+}
+
+.horn-inner-rim {
+  fill: none;
+  stroke: url(#grad-horn-rim);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(255, 140, 30, 0.8));
+}
+
+/* Molten lava fissures and glowing subterranean cracks */
+.lava-crack {
+  fill: none;
+  stroke: url(#grad-fissure-lava);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px rgba(255, 100, 20, 0.85));
+  animation: fissure-pulse 4.6s ease-in-out infinite alternate;
+}
+
+.lava-crack.crack-1 {
+  stroke-width: 2.4;
+  animation-duration: 4.2s;
+  animation-delay: 0s;
+}
+
+.lava-crack.crack-2 {
+  stroke-width: 1.8;
+  animation-duration: 5.1s;
+  animation-delay: 1.2s;
+}
+
+.lava-crack.crack-3 {
+  stroke-width: 2.0;
+  animation-duration: 3.8s;
+  animation-delay: 2.1s;
+}
+
+.lava-crack.crack-4 {
+  stroke-width: 1.5;
+  animation-duration: 4.8s;
+  animation-delay: 0.7s;
+}
+
+@keyframes fissure-pulse {
+  0% {
+    opacity: 0.65;
+    filter: drop-shadow(0 0 2px rgba(255, 80, 20, 0.6));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px rgba(255, 140, 40, 0.95)) drop-shadow(0 0 12px rgba(255, 60, 0, 0.6));
+  }
+  100% {
+    opacity: 0.72;
+    filter: drop-shadow(0 0 3px rgba(255, 90, 25, 0.7));
+  }
+}
+
+/* Internal forge slits / fortress lancet windows */
+.tower-slit {
+  fill: #ffd043;
+  filter: drop-shadow(0 0 4px rgba(255, 140, 20, 0.9));
+  animation: slit-flicker 3.4s ease-in-out infinite alternate;
+}
+
+.slit-a { animation-delay: 0.2s; animation-duration: 2.9s; }
+.slit-b { animation-delay: 1.4s; animation-duration: 3.7s; }
+.slit-c { animation-delay: 0.8s; animation-duration: 3.2s; }
+
+@keyframes slit-flicker {
+  0% {
+    opacity: 0.55;
+    transform: scaleY(0.95);
+  }
+  40% {
+    opacity: 0.95;
+    transform: scaleY(1.05);
+  }
+  70% {
+    opacity: 0.7;
+    transform: scaleY(0.98);
+  }
+  100% {
+    opacity: 0.85;
+    transform: scaleY(1.02);
+  }
+}
+
+/* Volcanic crags and base terrain of Gorgoroth */
+.terrain-crag-deep {
+  fill: #060205;
+}
+
+.terrain-crag-mid {
+  fill: #0d060b;
+}
+
+.terrain-crag-highlight {
+  fill: none;
+  stroke: rgba(180, 50, 20, 0.35);
+  stroke-width: 1.2;
+}

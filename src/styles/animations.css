@@ -1,0 +1,158 @@
+/**
+ * Cinematic Awakening intro sequence, transitions, and accessibility overrides
+ */
+
+/* Initial awakening state: absolute darkness and quiet */
+#scene-wrapper.is-awakening .sky-layer {
+  opacity: 0.15;
+  transition: opacity 1.8s ease;
+}
+
+#scene-wrapper.is-awakening #barad-dur-fortress {
+  opacity: 0.2;
+  transition: opacity 1.6s ease;
+}
+
+#scene-wrapper.is-awakening .lava-crack {
+  opacity: 0.05;
+  transition: opacity 1.4s ease;
+}
+
+#scene-wrapper.is-awakening #eye-assembly {
+  opacity: 0;
+  transform: scale(0.05);
+  transition: opacity 0.8s ease-in, transform 0.8s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+/* Stage 1: Tower emerges from the volcanic shadows */
+#scene-wrapper.awake-stage-1 .sky-layer {
+  opacity: 0.6;
+}
+
+#scene-wrapper.awake-stage-1 #barad-dur-fortress {
+  opacity: 0.7;
+}
+
+/* Stage 2: Subterranean lava fissures ignite with molten fire */
+#scene-wrapper.awake-stage-2 #barad-dur-fortress {
+  opacity: 1;
+}
+
+#scene-wrapper.awake-stage-2 .lava-crack {
+  opacity: 1;
+}
+
+#scene-wrapper.awake-stage-2 .sky-layer {
+  opacity: 0.85;
+}
+
+/* Stage 3: Summit spark bursts into the living Eye of Sauron */
+#scene-wrapper.awake-stage-3 #eye-assembly {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+/* Final Awakened State: seamless ambient life */
+#scene-wrapper.is-awakened .sky-layer {
+  opacity: 1;
+}
+
+#scene-wrapper.is-awakened #barad-dur-fortress {
+  opacity: 1;
+}
+
+#scene-wrapper.is-awakened .lava-crack {
+  opacity: 0.85;
+}
+
+#scene-wrapper.is-awakened #eye-assembly {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Accessibility: prefers-reduced-motion overrides */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+
+  .smoke-layer {
+    animation: none !important;
+  }
+
+  .eye-ambient-glow {
+    animation: none !important;
+    opacity: 0.85 !important;
+    transform: none !important;
+  }
+
+  .flame-layer-outer,
+  .flame-layer-mid,
+  .flame-layer-inner {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .lava-crack {
+    animation: none !important;
+    opacity: 0.9 !important;
+  }
+
+  .tower-slit {
+    animation: none !important;
+    opacity: 0.85 !important;
+  }
+
+  .ring-outer,
+  .ring-mid,
+  .ring-inner {
+    animation: none !important;
+  }
+
+  .eye-coruscation-beam {
+    animation: none !important;
+    opacity: 0.85 !important;
+  }
+
+  #scene-wrapper.is-awakening #eye-assembly,
+  #scene-wrapper.is-awakening #barad-dur-fortress,
+  #scene-wrapper.is-awakening .sky-layer,
+  #scene-wrapper.is-awakening .lava-crack {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Responsive composition adjustments */
+@media (max-width: 768px) {
+  #barad-dur-scene {
+    width: 100%;
+    height: 100%;
+    transform: scale(1.12) translateY(-2%);
+  }
+
+  .scene-title-badge {
+    top: 1rem;
+    left: 1rem;
+  }
+
+  .scene-title-badge h1 {
+    font-size: 0.95rem;
+    letter-spacing: 0.16em;
+  }
+
+  .hud-controls {
+    bottom: 1rem;
+    right: 1rem;
+  }
+
+  .hud-btn span {
+    display: none;
+  }
+
+  .hud-btn {
+    padding: 0.5rem;
+  }
+}

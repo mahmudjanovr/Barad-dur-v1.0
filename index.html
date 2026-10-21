@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barad-dûr & The Eye of Sauron — Cinematic 3D Experience</title>
+  <meta name="description" content="Cinematic photorealistic 3D visualization of Barad-dûr, the Dark Tower of Mordor, with the living Eye of Sauron burning at its summit." />
+
+  <!-- Google Fonts: Cinzel & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <!-- Master Stylesheet -->
+  <link rel="stylesheet" href="./src/styles/main.css" />
+</head>
+<body>
+  <main id="scene-wrapper" class="is-awakening" role="region" aria-label="Barad-dûr va Sauron Koʻzi 3D kinematik tajribasi">
+    <!-- Three.js WebGL Canvas Mount Container -->
+    <div id="webgl-container" aria-label="3D Barad-dûr va Sauron Koʻzi interaktiv sahnasi"></div>
+
+    <!-- Cinematic Vignette Overlay -->
+    <div class="vignette-overlay" aria-hidden="true"></div>
+
+    <!-- Title Badge -->
+    <header class="scene-title-badge">
+      <h1>Barad-dûr</h1>
+      <p>The Great Eye of Sauron • Mordor</p>
+    </header>
+
+    <!-- Discreet HUD Controls -->
+    <nav class="hud-controls" aria-label="Sahna boshqaruvi">
+      <!-- Quality Tier Selector -->
+      <select id="select-quality" class="hud-select" aria-label="Grafika sifati (1/2/3 tugmalari)">
+        <option value="balanced" selected>Sifat: Muvozanatli</option>
+        <option value="high">Sifat: Yuqori (HDR)</option>
+        <option value="low">Sifat: Yengil</option>
+      </select>
+
+      <!-- Replay Awakening -->
+      <button type="button" id="btn-replay" class="hud-btn" title="Uygʻonish sahnasini qayta koʻrish (R tugmasi)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.77 20 14.44 20 13c0-4.42-3.58-8-8-8zm-6 8c0-1.01.25-1.97.7-2.8L5.24 8.74C4.46 10.23 4 11.56 4 13c0 4.42 3.58 8 8 8v4l5-5-5-5v4c-3.31 0-6-2.69-6-6z"/></svg>
+        <span class="btn-label">Uygʻonish</span>
+      </button>
+
+      <!-- Procedural Audio Toggle -->
+      <button type="button" id="btn-audio" class="hud-btn" aria-pressed="false" title="Atmosferik ovozni yoqish/oʻchirish (M tugmasi)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        <span class="btn-label">Ovoz: Oʻchiq</span>
+      </button>
+
+      <!-- Fullscreen Toggle -->
+      <button type="button" id="btn-fullscreen" class="hud-btn" title="Toʻliq ekran rejimiga oʻtish (F tugmasi)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+        <span class="btn-label">Toʻliq Ekran</span>
+      </button>
+    </nav>
+  </main>
+
+  <!-- Main 3D Graphics Script -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
