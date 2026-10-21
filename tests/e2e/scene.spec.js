@@ -27,18 +27,10 @@ test.describe('Barad-dûr & The Eye of Sauron 3D Cinematic Experience', () => {
     await expect(titleBadge.locator('p')).toContainText('The Great Eye of Sauron');
   });
 
-  test('HUD controls allow quality selection, audio toggle, and replay', async ({ page }) => {
+  test('HUD controls provide audio toggle and confirm removed quality, replay, and fullscreen controls', async ({ page }) => {
     await page.goto('/');
 
-    // 1. Quality dropdown
-    const qualitySelect = page.locator('#select-quality');
-    await expect(qualitySelect).toBeVisible();
-    await expect(qualitySelect).toHaveValue('balanced');
-
-    await qualitySelect.selectOption('high');
-    await expect(qualitySelect).toHaveValue('high');
-
-    // 2. Audio toggle
+    // Audio toggle
     const audioBtn = page.locator('#btn-audio');
     await expect(audioBtn).toBeVisible();
     expect(await audioBtn.getAttribute('aria-pressed')).toBe('false');
@@ -47,13 +39,10 @@ test.describe('Barad-dûr & The Eye of Sauron 3D Cinematic Experience', () => {
     expect(await audioBtn.getAttribute('aria-pressed')).toBe('true');
     await expect(audioBtn.locator('.btn-label')).toContainText('Ovoz: Yoqiq');
 
-    // 3. Replay awakening
-    const replayBtn = page.locator('#btn-replay');
-    await expect(replayBtn).toBeVisible();
-    await replayBtn.click();
-
-    const wrapper = page.locator('#scene-wrapper');
-    await expect(wrapper).toHaveClass(/is-awakening/);
+    // Confirmed absent controls
+    await expect(page.locator('#select-quality')).toHaveCount(0);
+    await expect(page.locator('#btn-replay')).toHaveCount(0);
+    await expect(page.locator('#btn-fullscreen')).toHaveCount(0);
   });
 
   test('adapts cleanly to mobile viewport without horizontal scrolling', async ({ page }) => {
@@ -78,8 +67,11 @@ test.describe('Barad-dûr & The Eye of Sauron 3D Cinematic Experience', () => {
     const wrapper = page.locator('#scene-wrapper');
     await expect(wrapper).toBeVisible();
 
-    // In reduced motion mode, awakening sequence bypasses intro
-    await expect(wrapper).toHaveClass(/is-awakened/);
+    const isReduced = await page.evaluate(() => {
+      const sm = window.__baradDurApp?.sceneManager;
+      return sm?.reducedMotion;
+    });
+    expect(isReduced).toBe(true);
   });
 
   test('autonomous gaze controller is active and updating searching states', async ({ page }) => {

@@ -1,19 +1,3 @@
-/**
- * 3D Barad-dûr Fortress — Colossal Dark Tower of Lugbúrz
- *
- * Cinematic visual reconstruction inspired by Peter Jackson / Alan Lee / John Howe:
- * - Colossal, menacing Gothic fortress forged from black volcanic basalt and dark obsidian.
- * - Deep structural depth: massive battered mountain base, asymmetric lower citadels,
- *   columnar basalt clusters, deep vertical shadow channels, stepped battlements,
- *   and flying blade buttress arches with open negative space.
- * - Layered silhouette: asymmetric secondary spires of varying height, width, and lean,
- *   cantilevered bartizans, and needle-sharp pinnacles.
- * - Iconic Dark Crown & Summit Horns: monumental U-shaped cradle saddle supporting the Eye
- *   with zero lower eyelid occlusion, flanked by twin faceted crescent horns with jagged dorsal barbs.
- * - Eye-driven architectural reveal: searchlight directional cone sweeps across basalt ridges,
- *   igniting warm amber highlights on protruding blade facets while deep crevices remain in shadow.
- */
-
 import * as THREE from 'three';
 
 function rockNoise3D(x, y, z) {

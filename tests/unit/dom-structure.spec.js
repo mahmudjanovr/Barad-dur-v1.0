@@ -23,11 +23,11 @@ describe('Barad-dûr & Eye of Sauron 3D DOM Architecture', () => {
     expect(htmlContent).toContain('The Great Eye of Sauron');
   });
 
-  it('contains user controls for quality selection, audio, awakening replay, and fullscreen', () => {
-    expect(htmlContent).toContain('id="select-quality"');
-    expect(htmlContent).toContain('id="btn-replay"');
+  it('contains audio control and confirms removed quality, replay, and fullscreen controls', () => {
     expect(htmlContent).toContain('id="btn-audio"');
-    expect(htmlContent).toContain('id="btn-fullscreen"');
+    expect(htmlContent).not.toContain('id="select-quality"');
+    expect(htmlContent).not.toContain('id="btn-replay"');
+    expect(htmlContent).not.toContain('id="btn-fullscreen"');
   });
 
   it('references the main 3D application module', () => {

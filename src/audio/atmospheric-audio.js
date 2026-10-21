@@ -1,10 +1,3 @@
-/**
- * Procedural Cinematic Audio Synthesizer
- *
- * Implements a deep subterranean drone, volcanic wind, and fire crackle
- * using 100% Web Audio API. Zero external audio files or dependencies.
- */
-
 export class AtmosphericAudio {
   constructor() {
     this.ctx = null;
@@ -28,7 +21,6 @@ export class AtmosphericAudio {
       this.masterGain.gain.setValueAtTime(0, this.ctx.currentTime);
       this.masterGain.connect(this.ctx.destination);
 
-      // 1. Deep Subterranean Drone (54.6Hz + 109.8Hz slow beating detune)
       this.droneOsc1 = this.ctx.createOscillator();
       this.droneOsc1.type = 'sawtooth';
       this.droneOsc1.frequency.setValueAtTime(54.6, this.ctx.currentTime);
@@ -53,7 +45,6 @@ export class AtmosphericAudio {
       this.droneOsc1.start();
       this.droneOsc2.start();
 
-      // 2. Volcanic Wind (Filtered Pink Noise)
       const bufferSize = this.ctx.sampleRate * 2;
       const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
       const output = noiseBuffer.getChannelData(0);
@@ -84,9 +75,7 @@ export class AtmosphericAudio {
 
       this.noiseNode.start();
       this.initialized = true;
-    } catch {
-      // AudioContext unavailable or blocked by browser policy
-    }
+    } catch {}
   }
 
   toggle() {

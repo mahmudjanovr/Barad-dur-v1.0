@@ -1,10 +1,3 @@
-/**
- * Atmospheric Smoke & Volcanic Plume Shader
- *
- * Renders non-uniform, billowing volcanic smoke plumes placed behind the fortress
- * to frame its jagged silhouette with crimson horizon underlight and Eye backlight.
- */
-
 export const SmokeVertexShader = `
 varying vec2 vUv;
 varying vec3 vWorldPosition;

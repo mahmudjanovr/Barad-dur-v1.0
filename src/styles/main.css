@@ -1,7 +1,3 @@
-/**
- * Master Stylesheet — Barad-dûr & The Eye of Sauron 3D Cinematic Experience
- */
-
 :root {
   --color-void: #030104;
   --color-border-subtle: rgba(160, 60, 40, 0.35);
@@ -54,7 +50,6 @@ html, body {
   display: block;
 }
 
-/* Cinematic film vignette overlay */
 .vignette-overlay {
   position: absolute;
   inset: 0;
@@ -65,7 +60,6 @@ html, body {
   z-index: 20;
 }
 
-/* Title Badge */
 .scene-title-badge {
   position: absolute;
   top: 1.5rem;
@@ -97,7 +91,6 @@ html, body {
   color: var(--color-text-muted);
 }
 
-/* Minimal HUD Controls */
 .hud-controls {
   position: absolute;
   bottom: 1.5rem;
@@ -115,7 +108,7 @@ html, body {
   opacity: 0.95;
 }
 
-.hud-btn, .hud-select {
+.hud-btn {
   background: rgba(18, 9, 14, 0.75);
   border: 1px solid var(--color-border-subtle);
   color: var(--color-text-main);
@@ -134,14 +127,14 @@ html, body {
   outline: none;
 }
 
-.hud-btn:hover, .hud-select:hover {
+.hud-btn:hover {
   background: rgba(38, 14, 18, 0.9);
   border-color: var(--color-border-active);
   color: #fff2e0;
   box-shadow: 0 0 12px rgba(255, 80, 20, 0.3);
 }
 
-.hud-btn:focus-visible, .hud-select:focus-visible {
+.hud-btn:focus-visible {
   outline: 2px solid var(--color-lava);
   outline-offset: 2px;
 }
@@ -152,20 +145,6 @@ html, body {
   fill: currentColor;
 }
 
-.hud-select {
-  appearance: none;
-  padding-right: 1.6rem;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%23d8c2b5'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.5rem center;
-}
-
-.hud-select option {
-  background: #14080e;
-  color: #ebdcd0;
-}
-
-/* Fallback card if WebGL is unavailable */
 .webgl-fallback-card {
   position: absolute;
   top: 50%;
@@ -193,7 +172,6 @@ html, body {
   font-size: 0.9rem;
 }
 
-/* Accessibility: prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001s !important;
@@ -202,7 +180,6 @@ html, body {
   }
 }
 
-/* Mobile responsive adjustments */
 @media (max-width: 768px) {
   .scene-title-badge {
     top: 1rem;

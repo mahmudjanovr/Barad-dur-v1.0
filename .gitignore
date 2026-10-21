@@ -1,4 +1,15 @@
+# Dependencies
 node_modules/
-dist/
-test-results/
 
+# Production build output
+dist/
+
+# Test output and reports
+test-results/
+playwright-report/
+blob-report/
+
+# Local cache & logs
+.vite/
+*.log
+.DS_Store

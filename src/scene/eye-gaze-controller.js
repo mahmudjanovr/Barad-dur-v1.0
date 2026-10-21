@@ -1,22 +1,3 @@
-/**
- * Eye of Sauron — Cinematic Autonomous Gaze & Pupil Dynamics Controller
- *
- * Implements an intelligent, suspicious procedural behavioral director:
- * - Multi-Sector Surveillance State Machine:
- *     SCANNING: Heavy, deliberate searching sweeps across Mordor with natural intermediate pauses.
- *     INVESTIGATING: Anticipates, accelerates, and decelerates toward a suspicious sector.
- *     ALERT: Rapid snap with elastic settling overshoot and intense dilation.
- *     FOCUSED: Motionless tense stare with tiny analytical micro-fixations.
- *     RELAXING: Dignified release of focus returning to broad surveillance.
- * - Dynamic pupil dilation:
- *     Subtle expansion during suspicion/alert, razor slit contraction during focused lock.
- * - 3D Spherical Gaze & Direction Vector:
- *     Calculates world-space gaze vector to direct dynamic scene lighting and atmospheric rays.
- * - Pointer Interaction Blending:
- *     Blends user mouse movement gracefully without overpowering autonomous life.
- * - Zero allocations in frame loop & tab suspension safeguards.
- */
-
 import * as THREE from 'three';
 
 export const GazeState = {
@@ -31,51 +12,41 @@ export class EyeGazeController {
   constructor(options = {}) {
     this.options = options;
 
-    // State machine
     this.state = GazeState.SCANNING;
     this.stateTimer = 0;
     this.stateDuration = 3.8;
 
-    // Sub-stage for multi-stage scanning
     this.scanSubStage = 0;
     this.scanWaypoints = [];
     this.waypointIndex = 0;
 
-    // Gaze coordinates (normalized: X in [-1, 1], Y in [-1, 1])
     this.currentGaze = new THREE.Vector2(0, 0);
     this.targetGaze = new THREE.Vector2(0, 0);
     this.outputGaze = new THREE.Vector2(0, 0);
     this.gazeDirection3D = new THREE.Vector3(0, 0, 1);
 
-    // Elastic settling overshoot for alert snaps
     this.overshootOffset = new THREE.Vector2(0, 0);
     this.isSettling = false;
 
-    // Dynamic pupil dilation (normalized: 1.0 = baseline feline slit)
     this.currentDilation = 1.0;
     this.targetDilation = 1.0;
 
-    // Micro-fixation timer for FOCUSED state
     this.focusMicroTimer = 0;
     this.focusMicroInterval = 0.9;
     this.focusAnchor = new THREE.Vector2(0, 0);
 
-    // Alert pulse & secondary energy
     this.alertPulse = 0.0;
     this.gazeIntensity = 1.0;
 
-    // User pointer blending
     this.pointerTarget = new THREE.Vector2(0, 0);
     this.pointerInfluence = 0.0;
     this.lastPointerMoveTime = 0;
-    this.pointerActiveDuration = options.pointerTimeout || 2200; // ms
+    this.pointerActiveDuration = options.pointerTimeout || 2200;
     this.maxPointerWeight = options.maxPointerWeight || 0.35;
 
-    // Motion settings
     this.reducedMotion = options.reducedMotion || false;
     this.enabled = true;
 
-    // Seed initial gaze target
     this.pickNewTargetForState(this.state);
   }
 
@@ -125,18 +96,14 @@ export class EyeGazeController {
       return;
     }
 
-    // Tab suspension protection: clamp delta to 100ms
     const safeDelta = Math.min(Math.max(0.0001, delta), 0.1);
 
-    // 1. Advance state timer & handle transitions
     this.stateTimer += safeDelta;
     if (this.stateTimer >= this.stateDuration) {
       this.transitionToNextState();
     }
 
-    // 2. State-specific behavior refinements
     if (this.state === GazeState.FOCUSED) {
-      // Periodic analytical micro-fixation: tiny intentional shift analyzing target
       this.focusMicroTimer += safeDelta;
       if (this.focusMicroTimer >= this.focusMicroInterval) {
         this.focusMicroTimer = 0;
@@ -149,7 +116,6 @@ export class EyeGazeController {
         );
       }
     } else if (this.state === GazeState.SCANNING && this.scanWaypoints.length > 0) {
-      // Progress through intermediate waypoints during deliberate heavy scan
       const distToWp = this.currentGaze.distanceTo(this.targetGaze);
       if (distToWp < 0.06 && this.waypointIndex < this.scanWaypoints.length - 1) {
         this.waypointIndex++;
@@ -157,7 +123,6 @@ export class EyeGazeController {
       }
     }
 
-    // 3. Elastic overshoot decay (for sudden alert snaps)
     if (this.isSettling) {
       this.overshootOffset.multiplyScalar(Math.exp(-12.0 * safeDelta));
       if (this.overshootOffset.lengthSq() < 0.00005) {
@@ -166,25 +131,21 @@ export class EyeGazeController {
       }
     }
 
-    // 4. Interpolate gaze toward target with state-specific damping
     const gazeSpeed = this.getGazeSpeedForState();
     const gazeFactor = 1.0 - Math.exp(-gazeSpeed * safeDelta);
     this.currentGaze.x += (this.targetGaze.x - this.currentGaze.x) * gazeFactor;
     this.currentGaze.y += (this.targetGaze.y - this.currentGaze.y) * gazeFactor;
 
-    // 5. Interpolate pupil dilation
     const dilationSpeed = this.getDilationSpeedForState();
     const dilationFactor = 1.0 - Math.exp(-dilationSpeed * safeDelta);
     this.currentDilation += (this.targetDilation - this.currentDilation) * dilationFactor;
 
-    // 6. Decay alert pulse
     if (this.alertPulse > 0.005) {
       this.alertPulse *= Math.exp(-3.8 * safeDelta);
     } else {
       this.alertPulse = 0.0;
     }
 
-    // 7. Update user pointer influence weight (smooth fade in / out)
     const now = performance.now();
     const timeSincePointer = now - this.lastPointerMoveTime;
     const pointerIsActive = timeSincePointer < this.pointerActiveDuration && this.lastPointerMoveTime > 0;
@@ -192,21 +153,16 @@ export class EyeGazeController {
     const weightFactor = 1.0 - Math.exp(-2.2 * safeDelta);
     this.pointerInfluence += (targetWeight - this.pointerInfluence) * weightFactor;
 
-    // 8. Blend autonomous gaze with pointer offset and elastic overshoot
     let blendedX = (this.currentGaze.x + this.overshootOffset.x) * (1.0 - this.pointerInfluence) + this.pointerTarget.x * this.pointerInfluence;
     let blendedY = (this.currentGaze.y + this.overshootOffset.y) * (1.0 - this.pointerInfluence) + this.pointerTarget.y * this.pointerInfluence;
 
-    // 9. Organic micro-tremor / living saccades (subtle physiological vibrations)
     const tremorScale = this.state === GazeState.FOCUSED ? 0.0035 : (this.state === GazeState.ALERT ? 0.010 : 0.006);
     const tremorX = Math.sin(elapsedTime * 4.7) * tremorScale;
     const tremorY = Math.cos(elapsedTime * 5.3) * tremorScale * 0.7;
 
-    // 10. Clamp final output within safe visible eyeball bounds
     this.outputGaze.x = THREE.MathUtils.clamp(blendedX + tremorX, -0.92, 0.92);
     this.outputGaze.y = THREE.MathUtils.clamp(blendedY + tremorY, -0.65, 0.65);
 
-    // 11. Compute 3D world-space gaze vector (originating from Eye at Y=177, Z=6)
-    // Points forward (+Z) with lateral X and vertical Y deflection
     this.gazeDirection3D.set(
       this.outputGaze.x * 0.52,
       this.outputGaze.y * 0.32 - 0.10,

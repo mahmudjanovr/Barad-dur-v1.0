@@ -1,7 +1,3 @@
-/**
- * 3D GPU Particle Shader for Embers, Sparks, and Rising Ash
- */
-
 export const ParticleVertexShader = `
 uniform float uTime;
 uniform float uPixelRatio;

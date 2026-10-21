@@ -1,18 +1,3 @@
-/**
- * The Great Eye of Sauron — Advanced 3D Organic Fire Vortex & Iris Shader
- *
- * Implements an incandescent, organic vortex of living fire inspired by
- * Peter Jackson's Lord of the Rings:
- * 1. Irregular, asymmetrical outer flame tongues leaping with convective turbulence
- * 2. Multi-layered color hierarchy: void soot, deep blood crimson, blazing scarlet,
- *    burnt amber, radiant golden iris, and incandescent filament rim.
- * 3. 3D magnetic vortex iris with polar plasma striations, solar prominence loops,
- *    and internal convective currents with independent velocities.
- * 4. Razor-sharp commanding feline vertical slit pupil with tapered needle tips (guaranteed black void).
- * 5. Tightly controlled incandescent rim hugging the pupil boundary without blooming blobbing.
- * 6. Sinuous coronal plumes that enrich outer flames while preserving internal anatomy.
- */
-
 export const EyeVertexShader = `
 varying vec2 vUv;
 varying vec3 vPosition;

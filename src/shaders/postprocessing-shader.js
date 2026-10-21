@@ -1,11 +1,3 @@
-/**
- * Cinematic Post-Processing Shader
- *
- * Implements ACES Filmic Tone Mapping on strictly non-negative HDR inputs,
- * balanced contrast preserving shadow architecture, radial vignette, and
- * luminance-weighted micro film grain (no noisy static in dark regions).
- */
-
 export const CinematicPostShader = {
   name: 'CinematicPostShader',
 

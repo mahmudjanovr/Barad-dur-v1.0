@@ -1,13 +1,3 @@
-/**
- * 3D Mordor Volcanic Environment, Sky Backdrop & Tectonic Mountain Ranges
- *
- * Implements a seamless, multi-layered dark-fantasy environment:
- * - Full-frustum GLSL Mordor Sky Backdrop with brooding storm clouds and crimson volcanic horizon
- * - Continuous 3D ridged-FBM tectonic mountain ranges (no primitive pyramid cones)
- * - Displaced volcanic plateau of Gorgoroth with winding molten magma fissures
- * - Jagged foreground basalt crags framing the low-angle camera composition
- */
-
 import * as THREE from 'three';
 
 const MordorSkyVertexShader = `

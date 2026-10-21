@@ -1,11 +1,3 @@
-/**
- * 3D Scene Manager — Barad-dûr & The Great Eye of Sauron
- *
- * Orchestrates the Three.js WebGL pipeline, custom GLSL shaders,
- * multi-layered Eye assembly, Mordor volcanic sky & terrain,
- * GPU particle simulation, and restrained post-processing.
- */
-
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -33,13 +25,9 @@ export class SceneManager {
     this.container = container;
     this.options = options;
 
-    this.qualityTier = options.quality || 'balanced'; // 'high' | 'balanced' | 'low'
     this.isRunning = false;
-    this.isAwakening = true;
-    this.awakeningProgress = 0;
     this.reducedMotion = false;
 
-    // Core Three.js components
     this.renderer = null;
     this.scene = null;
     this.camera = null;
@@ -47,7 +35,6 @@ export class SceneManager {
     this.bloomPass = null;
     this.postPass = null;
 
-    // Subsystems
     this.fortress = null;
     this.terrain = null;
     this.lighting = null;
@@ -55,7 +42,6 @@ export class SceneManager {
     this.gazeController = null;
     this.atmosphericRays = null;
 
-    // Meshes with custom shaders
     this.eyeMesh = null;
     this.eyeMaterial = null;
     this.eyeCoronaMesh = null;
@@ -65,17 +51,12 @@ export class SceneManager {
     this.smokeMesh = null;
     this.smokeMaterial = null;
 
-    // Performance & Animation metrics
     this.clock = new THREE.Clock();
     this.animId = null;
     this.eyeIntensity = 1.0;
     this.flareBurst = 0.0;
     this.pupilTarget = new THREE.Vector2(0, 0);
     this.pupilCurrent = new THREE.Vector2(0, 0);
-
-    // Frame-rate health monitor for adaptive quality
-    this.fpsDropCount = 0;
-    this.lastFrameTime = performance.now();
 
     this.checkReducedMotion();
     this.init();
@@ -96,20 +77,17 @@ export class SceneManager {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
 
-    // 1. Scene & Restrained Atmospheric Depth Fog
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#070306');
     this.scene.fog = new THREE.FogExp2('#0b0408', 0.00085);
 
-    // 2. Perspective Camera (FOV 40 for balanced cinematic framing)
     this.camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 900);
     this.cameraController = new CinematicCameraController(this.camera);
     this.gazeController = new EyeGazeController({ reducedMotion: this.reducedMotion });
 
-    // 3. WebGLRenderer with linear pipeline (post-processing handles ACES tone mapping)
     this.renderer = new THREE.WebGLRenderer({
       powerPreference: 'high-performance',
-      antialias: this.qualityTier !== 'low',
+      antialias: true,
       alpha: false,
       stencil: false,
       depth: true,
@@ -117,49 +95,33 @@ export class SceneManager {
     this.renderer.setSize(width, height);
     this.updatePixelRatio();
     this.renderer.toneMapping = THREE.NoToneMapping;
-    this.renderer.shadowMap.enabled = this.qualityTier === 'high';
+    this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.container.appendChild(this.renderer.domElement);
 
-    // 4. Lighting Rig
     this.lighting = new CinematicLighting(this.scene);
 
-    // 5. Build 3D Fortress & Mordor Environment
     this.fortress = new BaradDurFortress();
     this.scene.add(this.fortress.group);
 
     this.terrain = new MordorTerrain();
     this.scene.add(this.terrain.group);
 
-    // 6. Build the Layered Great Eye of Sauron (Housed inside the Summit Crown at Y = 172)
     this.buildEyeOfSauron();
 
-    // 6b. Build Volumetric Atmospheric Light Rays projecting from the Eye
     this.atmosphericRays = new AtmosphericRays();
     this.scene.add(this.atmosphericRays.group);
 
-    // 7. Build 3D GPU Particle Simulation
     this.buildParticles();
-
-    // 8. Build Volumetric Atmospheric Smoke (Framing behind the tower)
     this.buildAtmosphericSmoke();
-
-    // 9. Build Post-Processing Pipeline
     this.initPostProcessing(width, height);
-
-    // 10. Event Listeners
     this.setupListeners();
-
-    // 11. Start Rendering Loop
     this.start();
   }
 
   updatePixelRatio() {
-    let maxPr = 1.0;
-    if (this.qualityTier === 'high') maxPr = 2.0;
-    else if (this.qualityTier === 'balanced') maxPr = 1.5;
-    const pr = Math.min(window.devicePixelRatio || 1, maxPr);
+    const pr = Math.min(window.devicePixelRatio || 1, 2.0);
     this.renderer.setPixelRatio(pr);
   }
 
@@ -229,7 +191,7 @@ export class SceneManager {
   }
 
   buildParticles() {
-    const count = this.qualityTier === 'high' ? 850 : (this.qualityTier === 'balanced' ? 450 : 220);
+    const count = 850;
 
     const geom = new THREE.BufferGeometry();
     const positions = new Float32Array(count * 3);
@@ -341,7 +303,7 @@ export class SceneManager {
 
     // Restrained UnrealBloomPass: preserves 100% of iris filament & black pupil definition
     const bloomThreshold = 0.84;
-    const bloomStrength = this.qualityTier === 'high' ? 0.34 : (this.qualityTier === 'balanced' ? 0.26 : 0.16);
+    const bloomStrength = 0.34;
     const bloomRadius = 0.25;
 
     this.bloomPass = new UnrealBloomPass(
@@ -408,71 +370,14 @@ export class SceneManager {
     }
   }
 
-  setQuality(tier) {
-    if (tier === this.qualityTier) return;
-    this.qualityTier = tier;
-    this.updatePixelRatio();
-
-    if (this.bloomPass) {
-      this.bloomPass.strength = tier === 'high' ? 0.34 : (tier === 'balanced' ? 0.26 : 0.16);
-    }
-    if (this.renderer) {
-      this.renderer.shadowMap.enabled = tier === 'high';
-    }
-  }
-
   triggerFlareBurst() {
     this.flareBurst = 1.0;
-  }
-
-  startAwakeningSequence(onComplete) {
-    if (this.reducedMotion) {
-      this.isAwakening = false;
-      this.eyeIntensity = 1.0;
-      onComplete?.();
-      return;
-    }
-
-    this.isAwakening = true;
-    this.awakeningProgress = 0.0;
-    const startTime = performance.now();
-    const duration = 6000;
-
-    const updateAwakening = () => {
-      const elapsed = performance.now() - startTime;
-      const t = Math.min(1.0, elapsed / duration);
-      this.awakeningProgress = t;
-
-      this.cameraController.setAwakeningState(true, t);
-
-      if (t < 0.55) {
-        this.eyeIntensity = t * 0.22;
-      } else if (t < 0.75) {
-        this.eyeIntensity = (t - 0.55) * 2.4 + 0.15;
-      } else {
-        if (t > 0.75 && t < 0.82 && this.flareBurst < 0.1) {
-          this.triggerFlareBurst();
-        }
-        this.eyeIntensity = 1.0;
-      }
-
-      if (t < 1.0 && this.isAwakening) {
-        requestAnimationFrame(updateAwakening);
-      } else {
-        this.isAwakening = false;
-        this.cameraController.setAwakeningState(false, 1.0);
-        onComplete?.();
-      }
-    };
-
-    requestAnimationFrame(updateAwakening);
   }
 
   start() {
     if (this.isRunning) return;
     this.isRunning = true;
     this.clock.start();
-    this.lastFrameTime = performance.now();
 
     const loop = () => {
       if (!this.isRunning) return;
@@ -494,16 +399,6 @@ export class SceneManager {
     const delta = this.clock.getDelta();
     const elapsedTime = this.clock.getElapsedTime();
 
-    const now = performance.now();
-    const frameDuration = now - this.lastFrameTime;
-    this.lastFrameTime = now;
-    if (frameDuration > 45 && this.qualityTier === 'high') {
-      this.fpsDropCount++;
-      if (this.fpsDropCount > 30) {
-        this.setQuality('balanced');
-      }
-    }
-
     // 1. Update Autonomous Gaze & Pupil Dynamics
     if (this.gazeController) {
       this.gazeController.update(delta, elapsedTime);
@@ -522,7 +417,7 @@ export class SceneManager {
     // 3. Eye breathing modulation and secondary gaze intensity
     const breathPulse = Math.sin(elapsedTime * 1.8) * 0.06;
     const gazeIntensity = this.gazeController ? this.gazeController.getGazeIntensity() : 1.0;
-    const currentIntensity = this.isAwakening ? this.eyeIntensity : (1.0 + breathPulse) * gazeIntensity;
+    const currentIntensity = (1.0 + breathPulse) * gazeIntensity;
 
     // 4. Update Eye & Corona Shader Uniforms
     const alertPulse = this.gazeController ? this.gazeController.getAlertPulse() : 0.0;
@@ -543,12 +438,10 @@ export class SceneManager {
       this.eyeCoronaMaterial.uniforms.uAlertPulse.value = alertPulse;
     }
 
-    // 5. Update GPU Particles
     if (this.particleMaterial) {
       this.particleMaterial.uniforms.uTime.value = elapsedTime;
     }
 
-    // 6. Update Smoke Material & Mordor Sky Backdrop
     if (this.smokeMaterial) {
       this.smokeMaterial.uniforms.uTime.value = elapsedTime;
       this.smokeMaterial.uniforms.uEyeIntensity.value = currentIntensity;
@@ -561,7 +454,6 @@ export class SceneManager {
       this.terrain.update(elapsedTime, currentIntensity);
     }
 
-    // 7. Update Volumetric Atmospheric Light Rays & Searchlight Beam
     if (this.atmosphericRays) {
       const searchlightMultiplier = this.gazeController ? this.gazeController.getSearchlightMultiplier() : 1.0;
       const beamWidthScale = this.gazeController ? this.gazeController.getSearchlightBeamWidthScale() : 1.0;
@@ -578,12 +470,10 @@ export class SceneManager {
       );
     }
 
-    // 8. Update Post-Processing Uniforms
     if (this.postPass) {
       this.postPass.uniforms.uTime.value = elapsedTime;
     }
 
-    // 9. Update Lighting & Fortress Volcanic Stone Radiance
     const gazeMultiplier = this.gazeController ? this.gazeController.getLightIntensityMultiplier() : 1.0;
     const searchlightMultiplier = this.gazeController ? this.gazeController.getSearchlightMultiplier() : 1.0;
     const gazeDir = this.gazeController ? this.gazeController.getGazeDirection3D() : null;
@@ -595,13 +485,11 @@ export class SceneManager {
       this.fortress.update(elapsedTime, currentIntensity, this.flareBurst, gazeDir, searchlightMultiplier);
     }
 
-    // 10. Update Camera Controller
     if (this.cameraController) {
       this.cameraController.update(elapsedTime, this.reducedMotion);
     }
 
-    // 11. Render through Post-Processing Composer
-    if (this.composer && this.qualityTier !== 'low') {
+    if (this.composer) {
       this.composer.render();
     } else {
       this.renderer.render(this.scene, this.camera);

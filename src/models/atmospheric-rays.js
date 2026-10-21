@@ -1,17 +1,3 @@
-/**
- * Subtle Cinematic Searchlight Beam & Atmospheric Rays
- *
- * Implements a faint, restrained directional searchlight projecting from the Eye of Sauron
- * that sweeps across Mordor in unison with its autonomous gaze:
- * - Multi-planar cross-quad fan geometry (6 planes at 30° intervals) with zero geometric bubble outlines
- * - Feathered cosine cross-sectional falloff that guarantees seamless edge dissipation
- * - Muted amber-orange core with faint smoldering crimson edges
- * - Restrained opacity (0.025 - 0.065) tuned for ACES filmic tone mapping
- * - Particulate smoke streamers and drifting dust motes
- * - Dynamic state-driven intensity and narrow focus response
- * - Integrated GPU friendly with zero runtime memory allocations
- */
-
 import * as THREE from 'three';
 
 const SearchlightVertexShader = `

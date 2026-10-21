@@ -34,6 +34,7 @@ describe('EyeGazeController — Procedural Searching & Pupil Dynamics', () => {
   it('contracts pupil into tight slit during FOCUSED state', () => {
     controller.state = GazeState.FOCUSED;
     controller.pickNewTargetForState(GazeState.FOCUSED);
+    controller.stateDuration = 4.0;
 
     // Update for 2 seconds
     for (let i = 0; i < 40; i++) {
