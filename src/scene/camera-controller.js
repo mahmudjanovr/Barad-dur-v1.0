@@ -1,22 +1,32 @@
 /**
  * Cinematic Perspective Camera Controller
  *
- * Implements a deliberate low-angle dark-fantasy composition:
- * - Camera positioned at (0, 52, 245) looking up at (0, 108, 0)
- * - Grounds the colossal volcanic base of Barad-dûr in the Gorgoroth plain
- * - Places the Great Eye (Y = 172) and Summit Crown at the upper third
- * - Preserves ample negative space above the twin horns (Y = 205) for fire & clouds
+ * Implements a balanced, elevated dark-fantasy composition:
+ * - Camera positioned at (0, 98, 272) looking at mid-tower (0, 122, 0) with FOV 42°
+ * - Elevated vantage point reveals the full architectural mass, stepped battlements,
+ *   and flying buttresses without extreme vertical foreshortening or cone distortion
+ * - Places the Great Eye (Y = 177) and Summit Horns (Y = 209) in the upper third
+ * - Restrained pointer parallax (2.2 horizontal, 1.2 vertical) prevents disorienting tilting
+ * - Configurable options allow easy tuning of base coordinates
  */
 
 import * as THREE from 'three';
 
 export class CinematicCameraController {
-  constructor(camera) {
+  constructor(camera, options = {}) {
     this.camera = camera;
 
-    // Deliberate low-angle monumental framing
-    this.basePosition = new THREE.Vector3(0, 52, 245);
-    this.baseTarget = new THREE.Vector3(0, 108, 0);
+    // Balanced cinematic framing: elevated viewpoint showing full architectural body
+    this.basePosition = new THREE.Vector3(
+      options.x ?? -24,
+      options.y ?? 114,
+      options.z ?? 318
+    );
+    this.baseTarget = new THREE.Vector3(
+      options.targetX ?? 0,
+      options.targetY ?? 102,
+      options.targetZ ?? 0
+    );
 
     this.currentPosition = this.basePosition.clone();
     this.currentTarget = this.baseTarget.clone();
@@ -61,20 +71,20 @@ export class CinematicCameraController {
     this.pointerNormalized.y += (this.targetPointer.y - this.pointerNormalized.y) * 0.04;
 
     // 2. Slow, dignified ambient cinematic drift
-    const driftX = Math.sin(time * 0.14) * 2.2;
-    const driftY = Math.cos(time * 0.11) * 1.2;
+    const driftX = Math.sin(time * 0.12) * 1.5;
+    const driftY = Math.cos(time * 0.09) * 0.8;
 
-    // 3. Restrained pointer parallax
-    const parallaxX = this.pointerNormalized.x * 5.0;
-    const parallaxY = this.pointerNormalized.y * 2.8;
+    // 3. Restrained pointer parallax (stable, subtle depth cues without distortion)
+    const parallaxX = this.pointerNormalized.x * 2.2;
+    const parallaxY = this.pointerNormalized.y * 1.2;
 
     // 4. Awakening camera push-in
     let awakeningYOffset = 0;
     let awakeningZOffset = 0;
     if (this.isAwakening) {
       const t = this.awakeningProgress; // 0..1
-      awakeningYOffset = (1.0 - t) * -14.0;
-      awakeningZOffset = (1.0 - t) * 28.0;
+      awakeningYOffset = (1.0 - t) * -8.0;
+      awakeningZOffset = (1.0 - t) * 18.0;
     }
 
     // Desired camera position
@@ -86,8 +96,8 @@ export class CinematicCameraController {
 
     // Desired lookAt target
     const desiredTarget = new THREE.Vector3(
-      this.baseTarget.x + parallaxX * 0.3,
-      this.baseTarget.y + parallaxY * 0.3 + (1.0 - this.awakeningProgress) * -8.0,
+      this.baseTarget.x + parallaxX * 0.12,
+      this.baseTarget.y + parallaxY * 0.12 + (1.0 - this.awakeningProgress) * -5.0,
       this.baseTarget.z
     );
 

@@ -1,15 +1,16 @@
 /**
- * The Great Eye of Sauron — Cinematic Multi-Layered Anatomical Fire & Iris Shader
+ * The Great Eye of Sauron — Advanced 3D Organic Fire Vortex & Iris Shader
  *
  * Implements an incandescent, organic vortex of living fire inspired by
  * Peter Jackson's Lord of the Rings:
- * 1. Asymmetric, dynamic licking tongues of deep crimson, burnt orange, and scarlet fire
- * 2. Transitional blazing amber mantle with turbulent convective curl
- * 3. Radiant golden-yellow iris with high-frequency radial plasma striations & solar prominence loops
- * 4. Branching dendritic fire veins coursing through the flame envelope
- * 5. Pitch-black vertical feline slit pupil with razor-sharp tapered tips (guaranteed black void)
- * 6. Controlled incandescent white-gold filament rim tightly hugging the pupil boundary
- * 7. Multi-scale noise with independent motion vectors for convective flow and iris breathing
+ * 1. Irregular, asymmetrical outer flame tongues leaping with convective turbulence
+ * 2. Multi-layered color hierarchy: void soot, deep blood crimson, blazing scarlet,
+ *    burnt amber, radiant golden iris, and incandescent filament rim.
+ * 3. 3D magnetic vortex iris with polar plasma striations, solar prominence loops,
+ *    and internal convective currents with independent velocities.
+ * 4. Razor-sharp commanding feline vertical slit pupil with tapered needle tips (guaranteed black void).
+ * 5. Tightly controlled incandescent rim hugging the pupil boundary without blooming blobbing.
+ * 6. Sinuous coronal plumes that enrich outer flames while preserving internal anatomy.
  */
 
 export const EyeVertexShader = `
@@ -125,50 +126,62 @@ void main() {
 
   // 2. Multi-Directional Convective Domain Warping
   float tSlow = uTime * 0.45;
-  float tFast = uTime * 1.15;
+  float tFast = uTime * 1.25;
 
+  // Swirling convective curl distortion
   vec2 curlWarp = vec2(
-    snoise(vec2(p.x * 1.3 + 1.5, p.y * 1.6 - tFast * 0.65)),
+    snoise(vec2(p.x * 1.2 + 1.5, p.y * 1.6 - tFast * 0.65)),
     snoise(vec2(p.x * 1.5 - 2.8, p.y * 1.4 - tFast * 0.75))
-  ) * 0.10;
+  ) * 0.12;
 
   vec2 pw = p + curlWarp;
 
-  // 3. Asymmetric, Organic Flame Silhouette with Leaping Fire Tongues
-  float flameTongue1 = macroFlameFbm(vec2(pw.x * 1.6 - uTime * 0.25, pw.y * 1.8 - uTime * 1.35));
-  float flameTongue2 = macroFlameFbm(vec2(pw.x * 2.6 + 1.8, pw.y * 2.2 - uTime * 1.85)) * 0.5;
-  float leapingFlames = (flameTongue1 + flameTongue2);
+  // 3. Asymmetric, Irregular Leaping Flame Tongues
+  // A. Prominent left prominence reaching upward and outward
+  float tongueLeft = macroFlameFbm(vec2(pw.x * 1.5 - 0.8, pw.y * 1.8 - uTime * 1.45));
+  // B. Prominent right prominence flaring with independent rhythm
+  float tongueRight = macroFlameFbm(vec2(pw.x * 1.8 + 2.2, pw.y * 1.7 - uTime * 1.30));
+  // C. Central leaping fire tongues licking above the pupil
+  float tongueCenter = macroFlameFbm(vec2(pw.x * 2.8 + sin(uTime * 0.8), pw.y * 2.2 - uTime * 1.95));
 
-  float lateralLeft  = macroFlameFbm(vec2(pw.x * 1.6 - uTime * 0.85, pw.y * 1.9));
-  float lateralRight = macroFlameFbm(vec2(pw.x * 1.5 + uTime * 0.75, pw.y * 1.8));
+  float leapingFlames = mix(tongueLeft, tongueRight, smoothstep(-0.5, 0.5, pw.x)) * 0.7 + tongueCenter * 0.3;
+
+  // Lateral outward licking reach
+  float lateralLeft  = macroFlameFbm(vec2(pw.x * 1.6 - uTime * 0.90, pw.y * 1.8));
+  float lateralRight = macroFlameFbm(vec2(pw.x * 1.5 + uTime * 0.80, pw.y * 1.7));
   float lateralReach = (pw.x < 0.0) ? lateralLeft : lateralRight;
 
-  // Cat-eye almond base contour extending to tapered lateral wings
+  // Base feline almond profile with natural curvature
   float xNorm = abs(pw.x) / 1.54;
   float baseAlmond = 0.54 * pow(max(0.0, 1.0 - pow(xNorm, 1.85)), 0.90);
 
-  // Leaping tongues along the upper crest and outer edges
-  float upperTongues = (pw.y > 0.0) ? (0.24 * (0.5 + 0.5 * leapingFlames) * (1.0 - 0.30 * xNorm)) : (0.08 * (0.5 + 0.5 * leapingFlames));
-  float sideTongues  = 0.16 * (0.5 + 0.5 * lateralReach) * pow(min(xNorm, 1.0), 1.3);
-  float dynamicEnvelope = baseAlmond + upperTongues + sideTongues;
+  // Irregular upper licking prominences and jagged fiery envelope
+  float upperProminence = (pw.y > 0.0)
+    ? (0.28 * (0.5 + 0.5 * leapingFlames) * (1.0 - 0.25 * xNorm))
+    : (0.10 * (0.5 + 0.5 * leapingFlames));
+  float sideTongues = 0.18 * (0.5 + 0.5 * lateralReach) * pow(min(xNorm, 1.0), 1.25);
+  float dynamicEnvelope = baseAlmond + upperProminence + sideTongues;
 
-  float flameMask = 1.0 - smoothstep(dynamicEnvelope - 0.18, dynamicEnvelope + 0.10, abs(pw.y));
-  flameMask *= (1.0 - smoothstep(1.26, 1.56, abs(pw.x) - sideTongues * 0.5));
+  float flameMask = 1.0 - smoothstep(dynamicEnvelope - 0.20, dynamicEnvelope + 0.10, abs(pw.y));
+  flameMask *= (1.0 - smoothstep(1.28, 1.58, abs(pw.x) - sideTongues * 0.5));
   flameMask = clamp(flameMask, 0.0, 1.0);
 
-  // 4. Anatomical Golden Iris with Etched Radial Plasma Filaments
+  // 4. 3D Magnetic Vortex Iris with Etched Radial Plasma Filaments
   vec2 irisCoord = vec2(pEye.x * 1.10, pEye.y * 1.62);
   float rIris = length(irisCoord);
   float thetaIris = atan(pEye.y * 1.45, pEye.x);
 
-  // Polar vortex curl twisting plasma filaments into the slit pupil
-  float polarCurl = snoise(vec2(thetaIris * 3.5, rIris * 3.0 - tSlow * 1.2)) * 0.25;
-  float filament1 = 0.5 + 0.5 * sin((thetaIris + polarCurl) * 32.0 + snoise(irisCoord * 4.5 - tFast * 0.8) * 2.4);
-  float filament2 = 0.5 + 0.5 * snoise(vec2((thetaIris - polarCurl * 0.6) * 16.0, rIris * 6.0 - tFast * 1.1));
-  float irisFilaments = clamp(filament1 * 0.62 + filament2 * 0.38, 0.0, 1.0);
+  // Inward vortex spiral: plasma filaments twist into the slit pupil like magnetic field lines
+  float vortexTwist = (0.65 / max(0.25, rIris)) * 0.14 + sin(rIris * 5.0 - tSlow * 1.1) * 0.22;
+  float polarVortexAngle = thetaIris + vortexTwist;
 
-  // Branching fire veins
-  float fireVeins = ridgedFbm(vec2(pEye.x * 2.6 + flameTongue1 * 0.3, pEye.y * 3.2 - tSlow * 1.4));
+  float filament1 = 0.5 + 0.5 * sin(polarVortexAngle * 34.0 + snoise(irisCoord * 4.2 - tFast * 0.8) * 2.2);
+  float filament2 = 0.5 + 0.5 * snoise(vec2(polarVortexAngle * 18.0, rIris * 6.5 - tFast * 1.1));
+  float filament3 = 0.5 + 0.5 * sin(polarVortexAngle * 52.0 - snoise(irisCoord * 7.0) * 1.8);
+  float irisFilaments = clamp(filament1 * 0.52 + filament2 * 0.32 + filament3 * 0.16, 0.0, 1.0);
+
+  // Solar prominence loops & branching dendritic fire veins
+  float fireVeins = ridgedFbm(vec2(pEye.x * 2.8 + tongueLeft * 0.25, pEye.y * 3.4 - tSlow * 1.4));
   fireVeins = pow(clamp(fireVeins, 0.0, 1.0), 2.2);
 
   // 5. Commanding, Pitch-Black Vertical Feline Slit Pupil with Needle Tips
@@ -181,7 +194,7 @@ void main() {
   float slitHalfWidth = (0.056 * uPupilDilation + 0.009) * taper;
 
   // Living subtle edge vibration
-  float edgeJitter = snoise(vec2(pEye.y * 11.0, uTime * 1.1)) * 0.0035 * taper;
+  float edgeJitter = snoise(vec2(pEye.y * 12.0, uTime * 1.1)) * 0.0035 * taper;
   float pupilSignedDist = abs(pEye.x + edgeJitter) - slitHalfWidth;
 
   // Razor-sharp pupil mask: strictly 0.0 inside pupil (void black), 1.0 outside
@@ -193,16 +206,17 @@ void main() {
   float incandescentRim = rimProximity * inPupilRange * (0.35 + 0.65 * irisFilaments);
 
   // 7. Layered Color Palette
-  vec3 colVoidCharcoal = vec3(0.015, 0.002, 0.004);
-  vec3 colDeepCrimson  = vec3(0.44, 0.016, 0.003);
-  vec3 colScarletFlame = vec3(0.86, 0.10, 0.006);
-  vec3 colBurntOrange  = vec3(0.96, 0.28, 0.012);
-  vec3 colGoldenIris   = vec3(1.00, 0.76, 0.08);
+  vec3 colVoidCharcoal = vec3(0.012, 0.001, 0.002);
+  vec3 colDeepCrimson  = vec3(0.40, 0.014, 0.002);
+  vec3 colScarletFlame = vec3(0.84, 0.09, 0.005);
+  vec3 colBurntOrange  = vec3(0.96, 0.28, 0.010);
+  vec3 colWarmAmber    = vec3(0.98, 0.52, 0.03);
+  vec3 colGoldenIris   = vec3(1.00, 0.78, 0.08);
   vec3 colHotGold      = vec3(1.00, 0.94, 0.48);
   vec3 colIncandescent = vec3(1.00, 0.98, 0.88);
 
   // Thermal energy distribution
-  float irisZone = 1.0 - smoothstep(0.12, 0.78, rIris - flameTongue1 * 0.10);
+  float irisZone = 1.0 - smoothstep(0.12, 0.76, rIris - tongueLeft * 0.10);
   float thermalField = clamp(
     flameMask * (0.24 + 0.52 * irisZone + 0.16 * (0.5 + 0.5 * leapingFlames) + 0.14 * (0.5 + 0.5 * lateralReach)),
     0.0, 1.0
@@ -211,24 +225,25 @@ void main() {
   // A. Outer deep crimson & blood-red flame mantle
   vec3 color = mix(colVoidCharcoal, colDeepCrimson, smoothstep(0.03, 0.22, thermalField));
   // B. Transitional scarlet & burnt orange fire
-  color = mix(color, colScarletFlame, smoothstep(0.20, 0.46, thermalField));
-  color = mix(color, colBurntOrange, smoothstep(0.42, 0.68, thermalField));
+  color = mix(color, colScarletFlame, smoothstep(0.18, 0.44, thermalField));
+  color = mix(color, colBurntOrange, smoothstep(0.38, 0.65, thermalField));
+  color = mix(color, colWarmAmber, smoothstep(0.55, 0.80, thermalField));
 
   // C. Limbal darkening ring at outer boundary of the iris
   float limbalRing = smoothstep(0.45, 0.65, rIris) * (1.0 - smoothstep(0.65, 0.84, rIris));
   color = mix(color, colDeepCrimson * 0.80, limbalRing * 0.60 * flameMask);
 
   // D. High-contrast Golden Iris with etched radial plasma filaments
-  vec3 irisColor = mix(colBurntOrange * 0.82, colGoldenIris * 1.15, pow(irisFilaments, 1.40));
-  float irisWeight = smoothstep(0.28, 0.70, irisZone) * flameMask;
+  vec3 irisColor = mix(colWarmAmber * 0.82, colGoldenIris * 1.18, pow(irisFilaments, 1.35));
+  float irisWeight = smoothstep(0.26, 0.70, irisZone) * flameMask;
   color = mix(color, irisColor, irisWeight);
 
   // E. Branching fire veins & solar prominence loops
-  color += colBurntOrange * fireVeins * 0.42 * flameMask;
+  color += colWarmAmber * fireVeins * 0.45 * flameMask;
 
   // F. Fine golden highlights on iris filaments near the pupil
-  float nearPupilIris = smoothstep(0.02, 0.18, pupilSignedDist) * (1.0 - smoothstep(0.18, 0.45, rIris));
-  color += colHotGold * nearPupilIris * irisFilaments * 0.45;
+  float nearPupilIris = smoothstep(0.015, 0.18, pupilSignedDist) * (1.0 - smoothstep(0.18, 0.48, rIris));
+  color += colHotGold * nearPupilIris * irisFilaments * 0.48;
 
   // G. Tightly controlled incandescent rim immediately hugging the pupil
   color = mix(color, colIncandescent, clamp(incandescentRim * 0.90, 0.0, 1.0));
@@ -296,14 +311,20 @@ void main() {
   float d = length(vec2(p.x * 0.72, (p.y - 0.08) * 1.18)) - turb * 0.18;
   float plume = clamp(1.0 - smoothstep(0.16, 0.94, d), 0.0, 1.0);
 
+  // Radial coronal filaments flaring into the atmosphere
+  float theta = atan(p.y, p.x);
+  float coronalRays = pow(abs(sin(theta * 14.0 + snoise(vec2(theta * 3.0, uTime * 0.5)) * 1.5)), 6.0)
+                    * smoothstep(0.3, 0.8, d) * (1.0 - smoothstep(0.8, 1.2, d));
+
   // Darken center where the pupil and iris reside so corona never adds light over the pupil
   float centerHole = smoothstep(0.12, 0.32, length(vec2(p.x * 1.85, p.y * 1.0)));
 
-  vec3 colCrimson = vec3(0.48, 0.020, 0.003);
-  vec3 colOrange  = vec3(0.90, 0.22, 0.012);
-  vec3 col = mix(colCrimson, colOrange, clamp(plume * 0.75 + turb * 0.25, 0.0, 1.0));
+  vec3 colCrimson = vec3(0.46, 0.018, 0.003);
+  vec3 colOrange  = vec3(0.92, 0.24, 0.012);
+  vec3 col = mix(colCrimson, colOrange, clamp(plume * 0.70 + turb * 0.30, 0.0, 1.0));
+  col += vec3(0.95, 0.35, 0.02) * coronalRays * 0.55;
 
-  float alpha = plume * centerHole * 0.36 * uIntensity * (1.0 + uFlareBurst * 0.5);
+  float alpha = (plume * 0.35 + coronalRays * 0.20) * centerHole * uIntensity * (1.0 + uFlareBurst * 0.5);
   gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
 }
 `;

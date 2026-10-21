@@ -47,10 +47,11 @@ describe('Cinematic Camera Controller', () => {
     controller = new CinematicCameraController(camera);
   });
 
-  it('initializes with low-angle framing looking up at the Dark Tower', () => {
-    expect(controller.basePosition.y).toBe(52);
-    expect(controller.basePosition.z).toBe(245);
-    expect(controller.baseTarget.y).toBe(108);
+  it('initializes with balanced cinematic framing of the Dark Tower', () => {
+    expect(controller.basePosition.x).toBe(-24);
+    expect(controller.basePosition.y).toBe(114);
+    expect(controller.basePosition.z).toBe(318);
+    expect(controller.baseTarget.y).toBe(102);
   });
 
   it('applies pointer parallax and cinematic drift in normal motion mode', () => {
@@ -63,9 +64,9 @@ describe('Cinematic Camera Controller', () => {
 
   it('resets cleanly to neutral framing in reduced-motion mode', () => {
     controller.update(2.0, true);
-    expect(camera.position.x).toBe(0);
-    expect(camera.position.y).toBe(52);
-    expect(camera.position.z).toBe(245);
+    expect(camera.position.x).toBe(-24);
+    expect(camera.position.y).toBe(114);
+    expect(camera.position.z).toBe(318);
   });
 });
 

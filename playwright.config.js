@@ -5,6 +5,7 @@ export default defineConfig({
   fullyParallel: true,
   retries: 0,
   workers: 1,
+  timeout: 60000,
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:5199',

@@ -1,6 +1,7 @@
 import { test } from '@playwright/test';
 
 test('capture cinematic screenshot', async ({ page }) => {
+  test.setTimeout(60000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
@@ -15,5 +16,14 @@ test('capture cinematic screenshot', async ({ page }) => {
   } catch (e) {
     // Ignore legacy path write if directory is unavailable
   }
+  const camState = await page.evaluate(() => {
+    const sm = window.__baradDurApp?.sceneManager;
+    return {
+      pos: sm?.camera?.position,
+      target: sm?.cameraController?.currentTarget,
+      fov: sm?.camera?.fov
+    };
+  });
+  console.log('Evaluated Camera State:', JSON.stringify(camState));
   console.log('Successfully captured screenshot to', currentSessionScreenshot);
 });

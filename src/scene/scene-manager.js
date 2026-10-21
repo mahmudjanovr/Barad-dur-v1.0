@@ -96,8 +96,8 @@ export class SceneManager {
     this.scene.background = new THREE.Color('#070306');
     this.scene.fog = new THREE.FogExp2('#0b0408', 0.00085);
 
-    // 2. Perspective Camera (FOV 48 for low-angle monumental framing)
-    this.camera = new THREE.PerspectiveCamera(48, width / height, 0.5, 900);
+    // 2. Perspective Camera (FOV 40 for balanced cinematic framing)
+    this.camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 900);
     this.cameraController = new CinematicCameraController(this.camera);
 
     // 3. WebGLRenderer with linear pipeline (post-processing handles ACES tone mapping)
